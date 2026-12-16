@@ -56,12 +56,12 @@ export const Navbar: React.FC<{ solid?: boolean }> = ({ solid = false }) => {
     <>
       {/* Scroll Progress Bar */}
       <div 
-        className="fixed top-0 left-0 h-[3px] bg-gradient-to-r from-[#00C853] via-[#4ADE80] to-[#A7F45D] z-50 transition-all duration-75"
+        className="fixed top-0 left-0 h-[3px] bg-gradient-to-r from-[#1B5E20] via-[#2E7D32] to-[#C89B3C] z-50 transition-all duration-75"
         style={{ width: `${scrollProgress}%` }}
       />
 
       {/* Top Live Coconut Price Ticker Bar */}
-      <div className="fixed top-0 left-0 right-0 h-6 bg-[#07130A] text-[#4ADE80] text-[9px] uppercase tracking-widest font-black flex items-center border-b border-emerald-950/20 overflow-hidden z-45">
+      <div className="fixed top-0 left-0 right-0 h-6 bg-[#1B5E20] text-[#FAF6EE] text-[9px] uppercase tracking-widest font-black flex items-center border-b border-[#C89B3C]/30 overflow-hidden z-45">
         <div className="animate-marquee">
          <span className="mx-4">🥥 FARM FRESH COCONUTS • DIRECT FROM ETHAKOTA FARMS</span>
 <span className="mx-4">🌴 WHOLESALE & BULK ORDERS AVAILABLE ACROSS INDIA</span>
@@ -170,7 +170,7 @@ export const Navbar: React.FC<{ solid?: boolean }> = ({ solid = false }) => {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center space-x-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-green-500 hover:from-green-500 hover:to-emerald-600 text-white text-xs xl:text-sm font-bold shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 cursor-pointer"
+              className="flex items-center space-x-2 px-5 py-2.5 rounded-full bg-[#1B5E20] hover:bg-[#144718] border border-[#C89B3C]/40 text-white text-xs xl:text-sm font-bold shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" />
               <span>{t.nav.whatsapp}</span>

@@ -2,42 +2,42 @@
 
 :root {
   --background: #FAFCF8;
-  --foreground: #111111;
-  --secondary: #5F6368;
+  --foreground: #142218;
+  --secondary: #4E5D52;
   
-  --primary: #2E7D32;
-  --primary-dark: #1B5E20;
-  --primary-light: #4CAF50;
-  --accent: #43A047;
+  --primary: #1B5E20;
+  --primary-dark: #124116;
+  --primary-light: #2E7D32;
+  --accent: #C89B3C;
   --cream: #F5F0E6;
   --cream-soft: #FAF6EE;
   --gold: #C89B3C;
   --gold-light: #E5C16C;
   --white: #FFFFFF;
-  --dark: #111111;
+  --dark: #142218;
   
   --card-bg: #FFFFFF;
-  --card-border: rgba(0, 0, 0, 0.05);
+  --card-border: rgba(27, 94, 32, 0.1);
 }
 
 .dark {
   --background: #07130A;
-  --foreground: #FFFFFF;
+  --foreground: #F8FAF7;
   --secondary: #A3B8A8;
   
-  --primary: #66BB6A;
-  --primary-dark: #050E07;
+  --primary: #4CAF50;
+  --primary-dark: #1B5E20;
   --primary-light: #81C784;
-  --accent: #81C784;
-  --cream: #132619;
-  --cream-soft: #0E1D13;
+  --accent: #D4AF37;
+  --cream: #102416;
+  --cream-soft: #0B1A10;
   --gold: #D4AF37;
   --gold-light: #E5C16C;
   --white: #0F1F14;
   --dark: #FFFFFF;
   
-  --card-bg: #0F1F14;
-  --card-border: rgba(255, 255, 255, 0.06);
+  --card-bg: #0E1F13;
+  --card-border: rgba(212, 175, 55, 0.16);
 }
 
 @theme {

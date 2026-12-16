@@ -210,16 +210,16 @@ Please confirm today's prices and coordinate my dispatch.`;
           </div>
 
           {/* Right Column - Calculator Form */}
-          <div className="lg:col-span-7 bg-[#08130c]/90 border border-[#1b3f27] p-8 sm:p-10 rounded-[32px] flex flex-col justify-between shadow-2xl relative">
+          <div className="lg:col-span-7 bg-card-bg border border-card-border p-8 sm:p-10 rounded-[32px] flex flex-col justify-between shadow-lg relative">
             <div>
-              <h3 className="text-2xl font-bold font-poppins text-white mb-8">
+              <h3 className="text-2xl font-bold font-poppins text-text-base mb-8">
                 Instant Order Estimator
               </h3>
 
               <div className="space-y-6">
                 {/* Select Delivery Zone */}
                 <div className="relative">
-                  <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-2.5">
+                  <label className="block text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2.5">
                     {language === 'en' ? 'SELECT DELIVERY ZONE' : 'డెలివరీ జోన్‌ను ఎంచుకోండి'}
                   </label>
                   
@@ -227,12 +227,12 @@ Please confirm today's prices and coordinate my dispatch.`;
                   <button
                     type="button"
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className="w-full bg-[#0c1e13]/85 border border-[#1b3f27] rounded-xl px-4 py-3.5 text-sm text-neutral-200 focus:outline-none focus:border-primary flex items-center justify-between font-semibold cursor-pointer"
+                    className="w-full bg-cream-soft dark:bg-[#0c1e13]/85 border border-card-border rounded-xl px-4 py-3.5 text-sm text-text-base focus:outline-none focus:border-primary flex items-center justify-between font-semibold cursor-pointer"
                   >
                     <span>
                       {currentZone.name} ({currentZone.distance})
                     </span>
-                    <ChevronDown className={`w-4 h-4 text-[#81c784] transition-transform duration-350 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-4 h-4 text-primary transition-transform duration-350 ${isDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {/* Custom Dropdown Menu Options */}
@@ -247,7 +247,7 @@ Please confirm today's prices and coordinate my dispatch.`;
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
                           transition={{ duration: 0.2 }}
-                          className="absolute left-0 right-0 mt-2 bg-[#08130c] border border-[#1b3f27] rounded-xl shadow-2xl z-35 max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-emerald-800 scrollbar-track-transparent"
+                          className="absolute left-0 right-0 mt-2 bg-card-bg border border-card-border rounded-xl shadow-2xl z-35 max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-emerald-800 scrollbar-track-transparent"
                         >
                           {zones.map((zone) => (
                             <button
@@ -257,12 +257,12 @@ Please confirm today's prices and coordinate my dispatch.`;
                                 setSelectedZone(zone.key);
                                 setIsDropdownOpen(false);
                               }}
-                              className={`w-full px-4 py-3.5 text-left text-sm flex items-center justify-between hover:bg-[#13301e]/55 transition-colors border-b border-primary-light/5 last:border-b-0 cursor-pointer ${
-                                selectedZone === zone.key ? 'text-[#81c784] bg-[#13301e]/30' : 'text-neutral-300'
+                              className={`w-full px-4 py-3.5 text-left text-sm flex items-center justify-between hover:bg-cream transition-colors border-b border-card-border last:border-b-0 cursor-pointer ${
+                                selectedZone === zone.key ? 'text-primary bg-cream' : 'text-text-base'
                               }`}
                             >
                               <span className="font-semibold">{zone.name}</span>
-                              <span className={`text-xs font-semibold ${selectedZone === zone.key ? 'text-[#81c784]' : 'text-neutral-500'}`}>
+                              <span className={`text-xs font-semibold ${selectedZone === zone.key ? 'text-primary' : 'text-neutral-500'}`}>
                                 {zone.distance}
                               </span>
                             </button>
@@ -275,7 +275,7 @@ Please confirm today's prices and coordinate my dispatch.`;
 
                 {/* Order Quantity Input */}
                 <div>
-                  <label className="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-2.5">
+                  <label className="block text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2.5">
                     {language === 'en' ? 'ORDER QUANTITY (PIECES)' : 'ఆర్డర్ పరిమాణం (ముక్కలు)'}
                   </label>
                   <input
@@ -283,7 +283,7 @@ Please confirm today's prices and coordinate my dispatch.`;
                     min={10}
                     value={quantity}
                     onChange={(e) => setQuantity(Number(e.target.value))}
-                    className="w-full bg-[#0c1e13]/85 border border-[#1b3f27] rounded-xl px-4 py-3.5 text-sm focus:outline-none focus:border-primary text-neutral-200 font-semibold"
+                    className="w-full bg-cream-soft dark:bg-[#0c1e13]/85 border border-card-border rounded-xl px-4 py-3.5 text-sm focus:outline-none focus:border-primary text-text-base font-semibold"
                   />
                   <span className="block text-[10px] text-neutral-500 font-semibold mt-2.5">
                     {language === 'en' 
@@ -294,35 +294,35 @@ Please confirm today's prices and coordinate my dispatch.`;
 
                 {/* Est Fee & Est Time Readouts */}
                 <div className="grid grid-cols-2 gap-4 mt-6">
-                  <div className="p-4 bg-[#07150c] border border-primary/20 rounded-2xl">
-                    <div className="text-[10px] text-neutral-400 uppercase tracking-wider font-semibold font-inter">
+                  <div className="p-4 bg-cream border border-[#C89B3C]/25 rounded-2xl">
+                    <div className="text-[10px] text-neutral-600 dark:text-neutral-400 uppercase tracking-wider font-semibold font-inter">
                       {language === 'en' ? 'EST. DELIVERY FEE' : 'అంచనా డెలివరీ రుసుము'}
                     </div>
-                    <div className="text-base sm:text-lg font-bold font-poppins text-[#81c784] mt-1">
+                    <div className="text-base sm:text-lg font-bold font-poppins text-[#1B5E20] dark:text-[#81c784] mt-1">
                       {fee}
                     </div>
                   </div>
 
-                  <div className="p-4 bg-[#07150c] border border-primary/20 rounded-2xl">
-                    <div className="text-[10px] text-neutral-400 uppercase tracking-wider font-semibold font-inter">
+                  <div className="p-4 bg-cream border border-[#C89B3C]/25 rounded-2xl">
+                    <div className="text-[10px] text-neutral-600 dark:text-neutral-400 uppercase tracking-wider font-semibold font-inter">
                       {language === 'en' ? 'EST. DELIVERY TIME' : 'అంచనా డెలివరీ సమయం'}
                     </div>
-                    <div className="text-base sm:text-lg font-bold font-poppins text-[#81c784] mt-1">
+                    <div className="text-base sm:text-lg font-bold font-poppins text-[#1B5E20] dark:text-[#81c784] mt-1">
                       {time}
                     </div>
                   </div>
                 </div>
 
                 {/* Door Delivery Available Details banner */}
-                <div className="flex items-start space-x-3.5 p-4 rounded-2xl bg-[#0d2214] border border-[#1b3f27] text-xs text-neutral-400 mt-5">
+                <div className="flex items-start space-x-3.5 p-4 rounded-2xl bg-cream border border-[#C89B3C]/25 text-xs text-neutral-600 dark:text-neutral-400 mt-5">
                   <div className="text-2xl flex-shrink-0 mt-0.5">
                     🚪
                   </div>
                   <div>
-                    <div className="font-bold text-white uppercase tracking-wider text-[10px]">
+                    <div className="font-bold text-text-base uppercase tracking-wider text-[10px]">
                       {language === 'en' ? 'DOOR DELIVERY AVAILABLE' : 'డోర్ డెలివరీ అందుబాటులో ఉంది'}
                     </div>
-                    <p className="mt-1 leading-relaxed font-inter font-light text-neutral-400">
+                    <p className="mt-1 leading-relaxed font-inter font-light text-neutral-600 dark:text-neutral-400">
                       {language === 'en'
                         ? 'Enjoy free, contactless door delivery directly to your home or shop within a 5 km radius of Ethakota.'
                         : 'ఈతకోట నుండి 5 కి.మీల పరిధిలో మీ ఇల్లు లేదా దుకాణానికి నేరుగా ఉచిత, కాంటాక్ట్‌లెస్ డోర్ డెలివరీని ఆస్వాదించండి.'}

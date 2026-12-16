@@ -88,31 +88,31 @@ export const Hero: React.FC = () => {
         >
           {/* Natural Badge */}
           <motion.div
-            className="inline-flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-[#07130A]/55 backdrop-blur-md border border-emerald-400/40 text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-6"
+            className="inline-flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-[#1B5E20]/80 backdrop-blur-md border border-[#C89B3C]/50 text-[#E5C16C] text-xs font-semibold uppercase tracking-wider mb-6"
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.2 }}
           >
-            <ShieldCheck className="w-4 h-4 text-emerald-300" />
+            <ShieldCheck className="w-4 h-4 text-[#E5C16C]" />
             <span>{language === 'en' ? '100% NATURAL & ORGANIC' : '100% సహజమైనవి & సేంద్రీయం'}</span>
           </motion.div>
 
           {/* Heading with color-split KSR and COCONUTS plus Leaf icon */}
           <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold font-poppins tracking-tight leading-none mb-4 flex items-center justify-center lg:justify-start flex-wrap drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
             <span className="text-white mr-3">KSR</span>
-            <span className="text-emerald-400 flex items-center">
+            <span className="text-[#E5C16C] flex items-center">
               COCONUTS
               <motion.span
                 className="inline-flex items-center ml-2.5"
                 animate={{ rotate: [25, 40, 25] }}
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
               >
-                <Leaf className="w-8 h-8 md:w-12 md:h-12 text-emerald-400 fill-current" />
+                <Leaf className="w-8 h-8 md:w-12 md:h-12 text-[#81C784] fill-current" />
               </motion.span>
             </span>
           </h1>
 
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold font-poppins text-emerald-300 mb-6 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold font-poppins text-[#FAF6EE] mb-6 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
             {t.hero.subtitle}
           </h2>
 

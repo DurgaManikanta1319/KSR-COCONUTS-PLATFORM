@@ -7,7 +7,7 @@ import '../models/site_models.dart';
 
 class ApiService {
   // Default points to Android emulator localhost -> Next.js dev server.
-  // Users can change this in Farm -> App Settings to their deployed domain (e.g., https://ksrcoconuts.com).
+  // Users can change this in Farm -> App Settings to their deployed domain (e.g., https://www.ksrcoconuts.online).
   String baseUrl;
   String? _adminCookie;
   int? lastSyncVersion;
@@ -17,7 +17,7 @@ class ApiService {
   ApiService({String? baseUrl})
       : baseUrl = baseUrl ??
             (kReleaseMode
-                ? 'https://ksrcoconuts.com'
+                ? 'https://www.ksrcoconuts.online'
                 : 'http://localhost:3000');
 
   Future<int?> fetchSyncVersion() async {
