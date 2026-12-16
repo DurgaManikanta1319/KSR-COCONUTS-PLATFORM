@@ -1,7 +1,6 @@
 import net from 'node:net';
-import fs from 'node:fs';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -73,17 +72,8 @@ async function main() {
   }
 
   if (!(await isPortOpen(3001))) {
-    const buildIdPath = path.join(adminDir, '.next', 'BUILD_ID');
-    if (!fs.existsSync(buildIdPath)) {
-      console.log('[KSR] Building admin panel...');
-      spawnSync('npm', ['run', 'build'], {
-        cwd: adminDir,
-        shell: true,
-        stdio: 'inherit',
-      });
-    }
     console.log('[KSR] Starting admin panel on :3001...');
-    const adminProc = spawn('npm', ['run', 'start'], {
+    const adminProc = spawn('npm', ['run', 'dev'], {
       cwd: adminDir,
       shell: true,
       stdio: 'ignore',

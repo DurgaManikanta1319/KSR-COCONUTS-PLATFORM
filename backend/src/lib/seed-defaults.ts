@@ -3,8 +3,11 @@ import { translations } from '@/i18n/translations';
 export const DEFAULT_SITE_SETTINGS = {
   key: 'default',
   launchCountdown: {
-    enabled: true,
-    targetDate: '2026-07-01T10:00:00+05:30',
+    enabled: false,
+    targetDate: '2026-12-31T00:00:00+05:30',
+    headlineEn: 'KSR COCONUTS IS LIVE ON PLAY STORE SOON',
+    subtextEn: 'Dec 31 12:00 AM Midnight → Jan 1 New Year Launch',
+    allowDismiss: true,
   },
   announcementModal: {
     enabled: true,
@@ -34,6 +37,26 @@ export const DEFAULT_SITE_SETTINGS = {
     messageTe:
       'మేము మా వెబ్‌సైట్‌ను అప్‌డేట్ చేస్తున్నాము. అత్యవసర ఆర్డర్ల కోసం వాట్సాప్‌లో సంప్రదించండి.',
     etaText: 'Back shortly',
+  },
+  morningBanner: {
+    enabled: false,
+    startTime: '05:00',
+    endTime: '09:00',
+    allowDismiss: true,
+    titleEn: '5:30 AM Fresh Harvest Live!',
+    titleTe: 'ఉదయం 5:30 తాజా పంట సిద్ధంగా ఉంది!',
+    messageEn: 'Early morning farm-fresh tender coconuts from Ethakota are ready for dispatch.',
+    messageTe: 'ఈతకోట తోటల నుండి ఉదయాన్నే కోసిన తాజా కొబ్బరి బొండాలు డెలివరీకి సిద్ధంగా ఉన్నాయి.',
+  },
+  nightBanner: {
+    enabled: false,
+    startTime: '22:00',
+    endTime: '05:00',
+    allowDismiss: true,
+    titleEn: 'Orchards Resting for Tonight',
+    titleTe: 'రాత్రి తోట విశ్రాంతి సమయం',
+    messageEn: 'Pre-book your 5:30 AM morning tender coconuts now for early doorstep delivery.',
+    messageTe: 'రేపు ఉదయం 5:30 డెలివరీ కోసం ఇప్పుడే మీ తాజా కొబ్బరి బొండాలను బుక్ చేసుకోండి.',
   },
 };
 

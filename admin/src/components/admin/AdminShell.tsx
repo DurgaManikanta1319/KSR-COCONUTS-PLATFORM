@@ -16,6 +16,7 @@ import {
   QrCode,
   BarChart3,
   LogOut,
+  
   Menu,
   X,
   ExternalLink,
@@ -25,6 +26,7 @@ import {
   Boxes,
   Users,
   Megaphone,
+  Bell,
   FileSpreadsheet,
   ShieldCheck,
 } from 'lucide-react';
@@ -38,6 +40,7 @@ const NAV_ITEMS = [
   { href: '/admin/customers', label: 'Customers', icon: Users },
   { href: '/admin/delivery', label: 'Delivery Zones', icon: Truck },
   { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
+  { href: '/admin/notifications', label: 'Notifications & Alerts', icon: Bell },
   { href: '/admin/festivals', label: 'Festivals & Banners', icon: Sparkles },
   { href: '/admin/gallery', label: 'Gallery', icon: ImageIcon },
   { href: '/admin/invoices', label: 'Invoices & Bills', icon: Receipt },
@@ -46,7 +49,7 @@ const NAV_ITEMS = [
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/content', label: 'Site & Content', icon: SlidersHorizontal },
   { href: '/admin/inquiries', label: 'Enquiries & Support', icon: MessageSquare },
-  { href: '/admin/maintenance', label: 'Maintenance', icon: Wrench },
+  { href: '/admin/maintenance', label: 'Maintenance & Timings', icon: Wrench },
   { href: '/admin/security', label: 'Admin Security', icon: ShieldCheck },
 ];
 

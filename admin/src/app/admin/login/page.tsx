@@ -29,9 +29,10 @@ function LoginForm() {
         credentials: 'same-origin',
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      const data = isJson ? await res.json() : null;
       if (!res.ok) {
-        setError(data.error || 'Login failed');
+        setError(data?.error || `Login failed (${res.status})`);
         return;
       }
       window.location.assign(nextUrl);
@@ -97,8 +98,7 @@ function LoginForm() {
           </div>
 
           <button
-            type="button"
-            onClick={() => void handleSubmit()}
+            type="submit"
             disabled={loading}
             className="w-full mt-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >

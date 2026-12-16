@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../widgets/animated_widgets.dart';
+import '../widgets/festival_banner_popup.dart';
 import '../widgets/shared_widgets.dart';
 import 'orders_screen.dart';
 import 'subscription_screen.dart';
@@ -19,9 +20,12 @@ class HomeScreen extends StatelessWidget {
     final data = state.siteData;
     final featured = data.products.take(5).toList();
 
-    return RefreshIndicator(
-      onRefresh: state.refreshSiteData,
-      child: CustomScrollView(
+    return Particles(
+      type: ParticleType.leaves,
+      count: 14,
+      child: RefreshIndicator(
+        onRefresh: state.refreshSiteData,
+        child: CustomScrollView(
         slivers: [
           SliverAppBar(
             pinned: true,
@@ -60,38 +64,50 @@ class HomeScreen extends StatelessWidget {
                   borderRadius: BorderRadius.all(Radius.circular(12)),
                 ),
                 const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'KSR Coconuts',
-                      style: tt.titleLarge?.copyWith(fontSize: 18),
-                    ),
-                    Row(
-                      children: [
-                        Icon(Icons.location_on_rounded, size: 12, color: cs.secondary),
-                        const SizedBox(width: 3),
-                        Text(
-                          state.t('Ethakota, East Godavari', 'ఈతకోట, తూర్పు గోదావరి'),
-                          style: tt.bodySmall?.copyWith(fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'KSR Coconuts',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.titleLarge?.copyWith(fontSize: 17),
+                      ),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on_rounded, size: 12, color: cs.secondary),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              state.t('Ethakota, East Godavari', 'ఈతకోట, తూర్పు గోదావరి'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.bodySmall?.copyWith(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
             actions: [
               IconButton(
                 tooltip: state.t('Notifications', 'నోటిఫికేషన్లు'),
+                visualDensity: VisualDensity.compact,
                 onPressed: () => _showNotificationsSheet(context),
-                icon: const Badge(
-                  smallSize: 7,
-                  child: Icon(Icons.notifications_none_rounded, size: 21),
+                icon: Badge(
+                  isLabelVisible: state.unreadNotificationCount > 0,
+                  label: Text('${state.unreadNotificationCount}'),
+                  child: const Icon(Icons.notifications_none_rounded, size: 20),
                 ),
               ),
               IconButton(
                 tooltip: state.t('My Orders', 'నా ఆర్డర్లు'),
+                visualDensity: VisualDensity.compact,
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const OrdersScreen()),
@@ -99,13 +115,13 @@ class HomeScreen extends StatelessWidget {
                 icon: Badge(
                   isLabelVisible: state.orders.isNotEmpty,
                   label: Text('${state.orders.length}'),
-                  child: const Icon(Icons.receipt_long_rounded, size: 20),
+                  child: const Icon(Icons.receipt_long_rounded, size: 19),
                 ),
               ),
               TextButton(
                 onPressed: state.toggleLanguage,
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   minimumSize: const Size(0, 36),
                 ),
                 child: Text(
@@ -368,53 +384,60 @@ class HomeScreen extends StatelessWidget {
                 // Announcement / Festival Strip
                 if (data.festivalBanners.isNotEmpty || data.settings.announcementEnabled) ...[
                   const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: cs.secondary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: cs.secondary.withValues(alpha: 0.35)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: cs.secondary,
-                            borderRadius: BorderRadius.circular(12),
+                  BouncyTap(
+                    onTap: data.festivalBanners.isNotEmpty
+                        ? () => showFestivalBannerPopup(context, data.festivalBanners.first)
+                        : null,
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: cs.secondary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: cs.secondary.withValues(alpha: 0.35)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: cs.secondary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.campaign_rounded, color: Colors.white, size: 20),
                           ),
-                          child: const Icon(Icons.campaign_rounded, color: Colors.white, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                data.festivalBanners.isNotEmpty
-                                    ? (state.isTelugu
-                                        ? data.festivalBanners.first.titleTe
-                                        : data.festivalBanners.first.titleEn)
-                                    : (state.isTelugu
-                                        ? data.settings.announcementTitleTe
-                                        : data.settings.announcementTitleEn),
-                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                data.festivalBanners.isNotEmpty
-                                    ? (state.isTelugu
-                                        ? data.festivalBanners.first.subtitleTe
-                                        : data.festivalBanners.first.subtitleEn)
-                                    : (state.isTelugu
-                                        ? data.settings.announcementBodyTe
-                                        : data.settings.announcementBodyEn),
-                                style: tt.bodySmall,
-                              ),
-                            ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  data.festivalBanners.isNotEmpty
+                                      ? (state.isTelugu
+                                          ? data.festivalBanners.first.titleTe
+                                          : data.festivalBanners.first.titleEn)
+                                      : (state.isTelugu
+                                          ? data.settings.announcementTitleTe
+                                          : data.settings.announcementTitleEn),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  data.festivalBanners.isNotEmpty
+                                      ? (state.isTelugu
+                                          ? data.festivalBanners.first.subtitleTe
+                                          : data.festivalBanners.first.subtitleEn)
+                                      : (state.isTelugu
+                                          ? data.settings.announcementBodyTe
+                                          : data.settings.announcementBodyEn),
+                                  style: tt.bodySmall,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          if (data.festivalBanners.isNotEmpty)
+                            Icon(Icons.open_in_new_rounded, size: 16, color: cs.secondary),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -753,6 +776,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -760,48 +784,131 @@ class HomeScreen extends StatelessWidget {
     final state = AppStateScope.of(context);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final notifs = state.appNotifications;
+    state.markNotificationsRead();
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: cs.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(color: cs.outline, borderRadius: BorderRadius.circular(4)),
+      builder: (ctx) => Particles(
+        type: ParticleType.leaves,
+        count: 10,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(color: cs.outline, borderRadius: BorderRadius.circular(4)),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(state.t('Farm Alerts & Offers', 'తోట అలర్ట్స్ & ఆఫర్లు'), style: tt.titleLarge),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: cs.primary.withValues(alpha: 0.12),
-                child: Icon(Icons.wb_sunny_rounded, color: cs.primary),
+              const SizedBox(height: 14),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 50),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(state.t('Farm Alerts & Offers', 'తోట అలర్ట్స్ & ఆఫర్లు'), style: tt.titleLarge),
+                    if (notifs.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: cs.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          '${notifs.length} Live',
+                          style: TextStyle(
+                            color: cs.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              title: Text(state.t('5:30 AM Harvest Ready', 'ఉదయం 5:30 తాజా పంట సిద్ధం')),
-              subtitle: Text(state.t('Fresh tender coconuts & cold-pressed oil in stock today.', 'నేడు తాజా బొండాలు & గానుగ నూనె అందుబాటులో ఉన్నాయి.')),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: cs.secondary.withValues(alpha: 0.12),
-                child: Icon(Icons.local_offer_rounded, color: cs.secondary),
-              ),
-              title: Text(state.t('Use code GODAVARI10', 'GODAVARI10 కోడ్ వాడండి')),
-              subtitle: Text(state.t('Get 10% off in your Harvest Bag & Morning Plans.', 'మీ బ్యాగ్ & ఉదయం ప్లాన్‌పై 10% తగ్గింపు పొందండి.')),
-            ),
-          ],
+              const SizedBox(height: 12),
+              if (notifs.isNotEmpty)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(ctx).height * 0.45,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: notifs.length,
+                    separatorBuilder: (_, _) => const Divider(height: 12),
+                    itemBuilder: (_, idx) {
+                      final n = notifs[idx];
+                      final icon = switch (n.type) {
+                        'price_drop' => Icons.trending_down_rounded,
+                        'order' => Icons.local_shipping_rounded,
+                        'general' => Icons.campaign_rounded,
+                        _ => Icons.local_offer_rounded,
+                      };
+                      final badgeColor = switch (n.type) {
+                        'price_drop' => const Color(0xFF2D8A56),
+                        'order' => cs.primary,
+                        'general' => cs.tertiary,
+                        _ => cs.secondary,
+                      };
+                      return FadeSlideIn(
+                        delay: Duration(milliseconds: 70 + (idx * 45).clamp(0, 220)),
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: CircleAvatar(
+                            backgroundColor: badgeColor.withValues(alpha: 0.14),
+                            child: Icon(icon, color: badgeColor, size: 20),
+                          ),
+                          title: Text(
+                            n.title,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                          ),
+                          subtitle: Text(
+                            n.message,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                )
+              else ...[
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 110),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: cs.primary.withValues(alpha: 0.12),
+                      child: Icon(Icons.wb_sunny_rounded, color: cs.primary),
+                    ),
+                    title: Text(state.t('5:30 AM Harvest Ready', 'ఉదయం 5:30 తాజా పంట సిద్ధం')),
+                    subtitle: Text(state.t('Fresh tender coconuts & cold-pressed oil in stock today.', 'నేడు తాజా బొండాలు & గానుగ నూనె అందుబాటులో ఉన్నాయి.')),
+                  ),
+                ),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 170),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: cs.secondary.withValues(alpha: 0.12),
+                      child: Icon(Icons.local_offer_rounded, color: cs.secondary),
+                    ),
+                    title: Text(state.t('Use code GODAVARI10', 'GODAVARI10 కోడ్ వాడండి')),
+                    subtitle: Text(state.t('Get 10% off in your Harvest Bag & Morning Plans.', 'మీ బ్యాగ్ & ఉదయం ప్లాన్‌పై 10% తగ్గింపు పొందండి.')),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

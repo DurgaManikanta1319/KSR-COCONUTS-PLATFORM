@@ -38,6 +38,8 @@ dependencies:
   google_fonts: ^6.2.1
   shared_preferences: ^2.3.3
   audioplayers: ^6.1.0
+  video_player: ^2.14.1
+  flutter_local_notifications: ^23.2.0
 
 dev_dependencies:
   flutter_test:
@@ -75,6 +77,8 @@ flutter:
     - assets/images/gallery/
     - assets/images/banners/
     - assets/audio/
+    - assets/animations/
+    - assets/video/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

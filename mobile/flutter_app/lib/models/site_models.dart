@@ -182,27 +182,178 @@ class FaqItem {
 }
 
 class FestivalBanner {
+  final String id;
   final String titleEn;
   final String titleTe;
   final String subtitleEn;
   final String subtitleTe;
   final String badgeText;
+  final String offerCode;
+  final String ctaTextEn;
+  final String ctaTextTe;
+  final String theme;
+  final String imageUrl;
 
   const FestivalBanner({
+    this.id = '',
     required this.titleEn,
     required this.titleTe,
     required this.subtitleEn,
     required this.subtitleTe,
     required this.badgeText,
+    this.offerCode = '',
+    this.ctaTextEn = 'Claim Offer on WhatsApp',
+    this.ctaTextTe = 'వాట్సాప్‌లో ఆఫర్ పొందండి',
+    this.theme = 'sankranti',
+    this.imageUrl = '',
   });
 
   factory FestivalBanner.fromJson(Map<String, dynamic> json) {
+    final titleObj = json['title'];
+    final subtitleObj = json['subtitle'];
+    final ctaObj = json['ctaText'];
+
+    final titleEn = titleObj is Map<String, dynamic>
+        ? (titleObj['en'] ?? '').toString()
+        : (json['titleEn'] ?? '').toString();
+    final titleTe = titleObj is Map<String, dynamic>
+        ? (titleObj['te'] ?? titleEn).toString()
+        : (json['titleTe'] ?? titleEn).toString();
+
+    final subtitleEn = subtitleObj is Map<String, dynamic>
+        ? (subtitleObj['en'] ?? '').toString()
+        : (json['subtitleEn'] ?? '').toString();
+    final subtitleTe = subtitleObj is Map<String, dynamic>
+        ? (subtitleObj['te'] ?? subtitleEn).toString()
+        : (json['subtitleTe'] ?? subtitleEn).toString();
+
+    final ctaEn = ctaObj is Map<String, dynamic>
+        ? (ctaObj['en'] ?? 'Claim Offer on WhatsApp').toString()
+        : (json['ctaTextEn'] ?? 'Claim Offer on WhatsApp').toString();
+    final ctaTe = ctaObj is Map<String, dynamic>
+        ? (ctaObj['te'] ?? ctaEn).toString()
+        : (json['ctaTextTe'] ?? ctaEn).toString();
+
+    final rawId = (json['_id'] ?? json['id'] ?? '').toString();
     return FestivalBanner(
+      id: rawId.isNotEmpty ? rawId : '${titleEn}_${json['badgeText'] ?? ''}',
+      titleEn: titleEn,
+      titleTe: titleTe.isNotEmpty ? titleTe : titleEn,
+      subtitleEn: subtitleEn,
+      subtitleTe: subtitleTe.isNotEmpty ? subtitleTe : subtitleEn,
+      badgeText: (json['badgeText'] ?? 'FESTIVAL SPECIAL').toString(),
+      offerCode: (json['offerCode'] ?? '').toString(),
+      ctaTextEn: ctaEn,
+      ctaTextTe: ctaTe.isNotEmpty ? ctaTe : ctaEn,
+      theme: (json['theme'] ?? 'sankranti').toString(),
+      imageUrl: (json['imageUrl'] ?? '').toString(),
+    );
+  }
+}
+
+class LaunchCountdown {
+  final bool enabled;
+  final String targetDate;
+  final String headlineEn;
+  final String subtextEn;
+  final bool allowDismiss;
+
+  const LaunchCountdown({
+    required this.enabled,
+    required this.targetDate,
+    required this.headlineEn,
+    required this.subtextEn,
+    this.allowDismiss = true,
+  });
+
+  const LaunchCountdown.disabled()
+      : enabled = false,
+        targetDate = '2026-12-31T00:00:00+05:30',
+        headlineEn = 'KSR COCONUTS IS LIVE ON PLAY STORE SOON',
+        subtextEn = 'Dec 31 12:00 AM Midnight → Jan 1 New Year Launch',
+        allowDismiss = true;
+
+  DateTime get parsedTarget =>
+      DateTime.tryParse(targetDate) ?? DateTime(2026, 12, 31, 0, 0);
+
+  factory LaunchCountdown.fromJson(Map<String, dynamic>? json) {
+    if (json == null || json.isEmpty) return const LaunchCountdown.disabled();
+    return LaunchCountdown(
+      enabled: json['enabled'] == true,
+      targetDate: (json['targetDate'] ?? '2026-12-31T00:00:00+05:30').toString(),
+      headlineEn: (json['headlineEn'] ?? 'KSR COCONUTS IS LIVE ON PLAY STORE SOON').toString(),
+      subtextEn: (json['subtextEn'] ?? 'Dec 31 12:00 AM Midnight → Jan 1 New Year Launch').toString(),
+      allowDismiss: json['allowDismiss'] ?? true,
+    );
+  }
+}
+
+class ScheduledBanner {
+  final bool enabled;
+  final String startTime; // "HH:mm"
+  final String endTime; // "HH:mm"
+  final bool allowDismiss;
+  final String titleEn;
+  final String titleTe;
+  final String messageEn;
+  final String messageTe;
+
+  const ScheduledBanner({
+    required this.enabled,
+    required this.startTime,
+    required this.endTime,
+    this.allowDismiss = true,
+    required this.titleEn,
+    required this.titleTe,
+    required this.messageEn,
+    required this.messageTe,
+  });
+
+  const ScheduledBanner.disabled()
+      : enabled = false,
+        startTime = '05:00',
+        endTime = '09:00',
+        allowDismiss = true,
+        titleEn = '',
+        titleTe = '',
+        messageEn = '',
+        messageTe = '';
+
+  static int? _parseMinutes(String hhmm) {
+    final parts = hhmm.trim().split(':');
+    if (parts.length != 2) return null;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
+      return null;
+    }
+    return h * 60 + m;
+  }
+
+  bool isActiveAt(DateTime now) {
+    if (!enabled) return false;
+    final start = _parseMinutes(startTime);
+    final end = _parseMinutes(endTime);
+    if (start == null || end == null || start == end) return false;
+    final current = now.hour * 60 + now.minute;
+    if (start < end) {
+      return current >= start && current < end;
+    }
+    // Overnight window (e.g. 22:00 -> 05:00)
+    return current >= start || current < end;
+  }
+
+  factory ScheduledBanner.fromJson(Map<String, dynamic>? json) {
+    if (json == null || json.isEmpty) return const ScheduledBanner.disabled();
+    return ScheduledBanner(
+      enabled: json['enabled'] == true,
+      startTime: (json['startTime'] ?? '05:00').toString(),
+      endTime: (json['endTime'] ?? '09:00').toString(),
+      allowDismiss: json['allowDismiss'] ?? true,
       titleEn: (json['titleEn'] ?? '').toString(),
       titleTe: (json['titleTe'] ?? json['titleEn'] ?? '').toString(),
-      subtitleEn: (json['subtitleEn'] ?? '').toString(),
-      subtitleTe: (json['subtitleTe'] ?? json['subtitleEn'] ?? '').toString(),
-      badgeText: (json['badgeText'] ?? 'SEASONAL').toString(),
+      messageEn: (json['messageEn'] ?? '').toString(),
+      messageTe: (json['messageTe'] ?? json['messageEn'] ?? '').toString(),
     );
   }
 }
@@ -224,6 +375,9 @@ class SiteSettings {
   final String maintenanceTitleTe;
   final String maintenanceMessageEn;
   final String maintenanceMessageTe;
+  final ScheduledBanner morningBanner;
+  final ScheduledBanner nightBanner;
+  final LaunchCountdown launchCountdown;
 
   const SiteSettings({
     required this.whatsappPhone,
@@ -242,6 +396,9 @@ class SiteSettings {
     required this.maintenanceTitleTe,
     required this.maintenanceMessageEn,
     required this.maintenanceMessageTe,
+    this.morningBanner = const ScheduledBanner.disabled(),
+    this.nightBanner = const ScheduledBanner.disabled(),
+    this.launchCountdown = const LaunchCountdown.disabled(),
   });
 
   factory SiteSettings.fromJson(Map<String, dynamic> json) {
@@ -266,6 +423,41 @@ class SiteSettings {
       maintenanceTitleTe: (maint['titleTe'] ?? '').toString(),
       maintenanceMessageEn: (maint['messageEn'] ?? '').toString(),
       maintenanceMessageTe: (maint['messageTe'] ?? '').toString(),
+      morningBanner: ScheduledBanner.fromJson(json['morningBanner'] as Map<String, dynamic>?),
+      nightBanner: ScheduledBanner.fromJson(json['nightBanner'] as Map<String, dynamic>?),
+      launchCountdown: LaunchCountdown.fromJson(json['launchCountdown'] as Map<String, dynamic>?),
+    );
+  }
+}
+
+class AppNotification {
+  final String id;
+  final String title;
+  final String message;
+  final String target;
+  final String type;
+  final DateTime createdAt;
+
+  const AppNotification({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.target,
+    required this.type,
+    required this.createdAt,
+  });
+
+  factory AppNotification.fromJson(Map<String, dynamic> json) {
+    final rawId = (json['_id'] ?? json['id'] ?? '').toString();
+    final title = (json['title'] ?? '').toString();
+    final createdStr = (json['createdAt'] ?? '').toString();
+    return AppNotification(
+      id: rawId.isNotEmpty ? rawId : '${title}_$createdStr',
+      title: title,
+      message: (json['message'] ?? '').toString(),
+      target: (json['target'] ?? 'all').toString(),
+      type: (json['type'] ?? 'promo').toString(),
+      createdAt: DateTime.tryParse(createdStr) ?? DateTime.now(),
     );
   }
 }
@@ -279,6 +471,7 @@ class SiteData {
   final List<ReviewItem> reviews;
   final List<FaqItem> faqs;
   final List<FestivalBanner> festivalBanners;
+  final List<AppNotification> notifications;
 
   const SiteData({
     required this.source,
@@ -289,6 +482,7 @@ class SiteData {
     required this.reviews,
     required this.faqs,
     required this.festivalBanners,
+    this.notifications = const [],
   });
 
   factory SiteData.fromJson(Map<String, dynamic> json) {
@@ -312,6 +506,9 @@ class SiteData {
           .toList(),
       festivalBanners: (json['festivalBanners'] as List<dynamic>? ?? [])
           .map((e) => FestivalBanner.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      notifications: (json['notifications'] as List<dynamic>? ?? [])
+          .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }

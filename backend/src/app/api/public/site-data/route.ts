@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
       reviews: DEFAULT_REVIEWS,
       faqs: DEFAULT_FAQS,
       festivalBanners: [],
+      notifications: [],
     });
   }
 
@@ -108,6 +109,7 @@ export async function GET(req: NextRequest) {
       reviews: DEFAULT_REVIEWS,
       faqs: DEFAULT_FAQS,
       festivalBanners: [],
+      notifications: [],
     });
   }
 }

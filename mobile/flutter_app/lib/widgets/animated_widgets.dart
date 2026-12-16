@@ -356,3 +356,465 @@ class _ConfettiPainter extends CustomPainter {
   bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
       oldDelegate.progress != progress;
 }
+
+enum ParticleType { leaves, drops, confetti }
+
+/// Wrap any screen or popup body to render smooth moving particles on top.
+class Particles extends StatefulWidget {
+  const Particles({
+    super.key,
+    required this.child,
+    this.type = ParticleType.leaves,
+    this.count = 18,
+  });
+
+  final Widget child;
+  final ParticleType type;
+  final int count;
+
+  @override
+  State<Particles> createState() => _ParticlesState();
+}
+
+class _ParticlesState extends State<Particles>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(seconds: 14))
+        ..repeat();
+
+  late final List<_ParticleItem> _items = () {
+    final r = math.Random(7);
+    return List.generate(
+      widget.count,
+      (_) => _ParticleItem(
+        x: r.nextDouble(),
+        y: r.nextDouble(),
+        size: 5 + r.nextDouble() * 8,
+        speed: 1 + r.nextInt(3),
+        phase: r.nextDouble() * 2 * math.pi,
+        color: r.nextInt(4),
+      ),
+    );
+  }();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+
+    return Stack(
+      children: [
+        widget.child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _ParticlesPainter(_c, _items, widget.type),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ParticleItem {
+  const _ParticleItem({
+    required this.x,
+    required this.y,
+    required this.size,
+    required this.speed,
+    required this.phase,
+    required this.color,
+  });
+
+  final double x, y, size, phase;
+  final int speed, color;
+}
+
+class _ParticlesPainter extends CustomPainter {
+  _ParticlesPainter(this.t, this.items, this.type) : super(repaint: t);
+
+  final Animation<double> t;
+  final List<_ParticleItem> items;
+  final ParticleType type;
+
+  static const _colors = [
+    Color(0xFF15522E),
+    Color(0xFF4E9A2A),
+    Color(0xFFF2B632),
+    Color(0xFF8B5A2B),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    for (final p in items) {
+      final move = (p.y + t.value * p.speed) % 1.0;
+      final sway = math.sin(t.value * 2 * math.pi * p.speed + p.phase) * 18;
+      final y = type == ParticleType.drops ? 1 - move : move;
+
+      canvas.save();
+      canvas.translate(p.x * s.width + sway, y * (s.height + 40) - 20);
+
+      switch (type) {
+        case ParticleType.leaves:
+          canvas.rotate(t.value * 2 * math.pi * p.speed + p.phase);
+          final w = p.size * 1.4;
+          final leaf = Path()
+            ..moveTo(-w, 0)
+            ..quadraticBezierTo(0, -w * .6, w, 0)
+            ..quadraticBezierTo(0, w * .6, -w, 0);
+          canvas.drawPath(
+            leaf,
+            Paint()..color = _colors[p.color % 2].withValues(alpha: .38),
+          );
+        case ParticleType.drops:
+          canvas.drawCircle(
+            Offset.zero,
+            p.size * .6,
+            Paint()..color = const Color(0xFF7FC4E8).withValues(alpha: .36),
+          );
+        case ParticleType.confetti:
+          canvas.rotate(t.value * 4 * math.pi * p.speed + p.phase);
+          canvas.drawRect(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: p.size * .7,
+              height: p.size * 1.3,
+            ),
+            Paint()..color = _colors[p.color].withValues(alpha: .72),
+          );
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ParticlesPainter old) => old.type != type;
+}
+
+/// Tactile button press scale-down animation.
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => setState(() => _down = true),
+      onPointerUp: (_) => setState(() => _down = false),
+      onPointerCancel: (_) => setState(() => _down = false),
+      child: AnimatedScale(
+        scale: _down ? .95 : 1,
+        duration: const Duration(milliseconds: 100),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Animated rotating neon-border card with hover & press glow boost.
+class NeonBorderCard extends StatefulWidget {
+  final Widget child;
+  final double borderRadius;
+  final double borderWidth;
+  final bool active;
+  final VoidCallback? onTap;
+  final Color? backgroundColor;
+  final EdgeInsetsGeometry? padding;
+
+  const NeonBorderCard({
+    super.key,
+    required this.child,
+    this.borderRadius = 22,
+    this.borderWidth = 1.6,
+    this.active = false,
+    this.onTap,
+    this.backgroundColor,
+    this.padding,
+  });
+
+  @override
+  State<NeonBorderCard> createState() => _NeonBorderCardState();
+}
+
+class _NeonBorderCardState extends State<NeonBorderCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final cs = Theme.of(context).colorScheme;
+    final boosted = widget.active || _hovered || _pressed;
+    final bg = widget.backgroundColor ?? cs.surface;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : (_hovered ? 1.01 : 1.0),
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (context, child) {
+              final angle = reducedMotion ? 0.4 : _ctrl.value * math.pi * 2;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: EdgeInsets.all(boosted ? widget.borderWidth + 0.6 : widget.borderWidth),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                  gradient: SweepGradient(
+                    transform: GradientRotation(angle),
+                    colors: boosted
+                        ? const [
+                            Color(0xFFA7F45D),
+                            Color(0xFF42B877),
+                            Color(0xFFE5A952),
+                            Color(0xFF2D8A56),
+                            Color(0xFFA7F45D),
+                          ]
+                        : [
+                            const Color(0xFF2D8A56).withValues(alpha: 0.45),
+                            const Color(0xFFA7F45D).withValues(alpha: 0.55),
+                            const Color(0xFF143D2B).withValues(alpha: 0.35),
+                            const Color(0xFF42B877).withValues(alpha: 0.50),
+                            const Color(0xFF2D8A56).withValues(alpha: 0.45),
+                          ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFA7F45D).withValues(
+                        alpha: boosted ? 0.32 : 0.12,
+                      ),
+                      blurRadius: boosted ? 18 : 8,
+                      spreadRadius: boosted ? 1 : 0,
+                    ),
+                  ],
+                ),
+                child: Container(
+                  padding: widget.padding,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(
+                      (widget.borderRadius - 1.5).clamp(4.0, 40.0),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: child,
+                ),
+              );
+            },
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tactile neon-glowing action button with subtle shimmer and press animation.
+class NeonActionButton extends StatefulWidget {
+  final VoidCallback? onPressed;
+  final IconData icon;
+  final String label;
+  final bool loading;
+
+  const NeonActionButton({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    this.loading = false,
+  });
+
+  @override
+  State<NeonActionButton> createState() => _NeonActionButtonState();
+}
+
+class _NeonActionButtonState extends State<NeonActionButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shimmer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+  bool _hovered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmer.repeat();
+  }
+
+  @override
+  void dispose() {
+    _shimmer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final disabled = widget.onPressed == null || widget.loading;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: PressScale(
+        child: AnimatedBuilder(
+          animation: _shimmer,
+          builder: (context, _) {
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: disabled
+                      ? [
+                          const Color(0xFF2D8A56).withValues(alpha: 0.45),
+                          const Color(0xFF143D2B).withValues(alpha: 0.45),
+                        ]
+                      : const [
+                          Color(0xFF143D2B),
+                          Color(0xFF2D8A56),
+                          Color(0xFF42B877),
+                        ],
+                ),
+                border: Border.all(
+                  color: const Color(0xFFA7F45D).withValues(
+                    alpha: _hovered ? 0.95 : 0.65,
+                  ),
+                  width: 1.3,
+                ),
+                boxShadow: disabled
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: const Color(0xFF42B877).withValues(
+                            alpha: _hovered ? 0.45 : 0.28,
+                          ),
+                          blurRadius: _hovered ? 18 : 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (!reducedMotion && !disabled)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: FractionallySizedBox(
+                            alignment: Alignment(-1.8 + (_shimmer.value * 3.6), 0),
+                            widthFactor: 0.35,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.0),
+                                    Colors.white.withValues(alpha: 0.16),
+                                    Colors.white.withValues(alpha: 0.0),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: disabled ? null : widget.onPressed,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (widget.loading)
+                                const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFFA7F45D),
+                                  ),
+                                )
+                              else
+                                Icon(
+                                  widget.icon,
+                                  color: const Color(0xFFA7F45D),
+                                  size: 19,
+                                ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  widget.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

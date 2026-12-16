@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/animated_widgets.dart';
 import '../widgets/shared_widgets.dart';
 
 class CatalogScreen extends StatefulWidget {
@@ -85,7 +86,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
         ],
       ),
-      body: Column(
+      body: Particles(
+        type: ParticleType.drops,
+        count: 12,
+        child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -330,6 +334,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

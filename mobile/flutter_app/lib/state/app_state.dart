@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/seed_data.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 import '../services/sound_service.dart';
 
 class AppState extends ChangeNotifier {
@@ -69,6 +70,16 @@ class AppState extends ChangeNotifier {
   final List<OrderRecord> _orders = [];
   List<OrderRecord> get orders => List.unmodifiable(_orders);
 
+  final Set<String> _seenNotifIds = {};
+  final Set<String> _readNotifIds = {};
+
+  List<AppNotification> get appNotifications => _siteData.notifications
+      .where((n) => n.target == 'all' || n.target == 'app')
+      .toList();
+
+  int get unreadNotificationCount =>
+      appNotifications.where((n) => !_readNotifIds.contains(n.id)).length;
+
   AppState() {
     _init();
   }
@@ -84,6 +95,13 @@ class AppState extends ChangeNotifier {
     _notifyHarvest = prefs.getBool('ksr_notif_harvest') ?? true;
     _notifyOffers = prefs.getBool('ksr_notif_offers') ?? true;
     _notifyOrders = prefs.getBool('ksr_notif_orders') ?? true;
+    _seenNotifIds
+      ..clear()
+      ..addAll(prefs.getStringList('ksr_seen_notif_ids') ?? []);
+    _readNotifIds
+      ..clear()
+      ..addAll(prefs.getStringList('ksr_read_notif_ids') ?? []);
+    unawaited(NotificationService.init());
     final favs = prefs.getStringList('ksr_favorites') ?? [];
     _favoriteSlugs
       ..clear()
@@ -114,7 +132,7 @@ class AppState extends ChangeNotifier {
 
   void _startSyncTimer() {
     _syncTimer?.cancel();
-    _syncTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+    _syncTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       unawaited(syncIfStale());
     });
   }
@@ -140,8 +158,67 @@ class AppState extends ChangeNotifier {
         !_siteData.deliveryZones.any((z) => z.key == _selectedZoneKey)) {
       _selectedZoneKey = _siteData.deliveryZones.first.key;
     }
+    await _dispatchNewAdminNotifications();
     _isLoading = false;
     notifyListeners();
+  }
+
+  bool _isNotifTypeEnabled(String type) {
+    switch (type) {
+      case 'promo':
+      case 'price_drop':
+        return _notifyOffers;
+      case 'order':
+        return _notifyOrders;
+      case 'general':
+      default:
+        return _notifyHarvest;
+    }
+  }
+
+  Future<void> _dispatchNewAdminNotifications() async {
+    final incoming = appNotifications;
+    if (incoming.isEmpty) return;
+
+    final unseen = incoming.where((n) => !_seenNotifIds.contains(n.id)).toList();
+    if (unseen.isEmpty) return;
+
+    var pushedAny = false;
+    for (final notif in unseen) {
+      _seenNotifIds.add(notif.id);
+      if (_isNotifTypeEnabled(notif.type)) {
+        pushedAny = true;
+        await NotificationService.showInstantNotification(
+          id: notif.id.hashCode & 0x7fffffff,
+          title: notif.title,
+          body: notif.message,
+          payload: notif.type,
+        );
+      }
+    }
+
+    if (pushedAny) {
+      SoundService.success();
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final trimmed = _seenNotifIds.toList();
+    if (trimmed.length > 50) {
+      trimmed.removeRange(0, trimmed.length - 50);
+    }
+    await prefs.setStringList('ksr_seen_notif_ids', trimmed);
+  }
+
+  Future<void> markNotificationsRead() async {
+    final ids = appNotifications.map((n) => n.id);
+    _readNotifIds.addAll(ids);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    final trimmed = _readNotifIds.toList();
+    if (trimmed.length > 50) {
+      trimmed.removeRange(0, trimmed.length - 50);
+    }
+    await prefs.setStringList('ksr_read_notif_ids', trimmed);
   }
 
   void setTab(int index) {

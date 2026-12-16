@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../state/app_state.dart';
 import '../widgets/animated_widgets.dart';
+import '../widgets/festival_banner_popup.dart';
+import '../widgets/launch_countdown_popup.dart';
 import '../widgets/purly_edit_popup.dart';
+import '../widgets/scheduled_banner_overlay.dart';
 import '../widgets/shared_widgets.dart';
 import 'catalog_screen.dart';
 import 'cart_screen.dart';
@@ -21,19 +26,85 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   String _catalogCategory = 'all';
   bool _maintenanceDismissed = false;
+  bool _morningDismissed = false;
+  bool _nightDismissed = false;
+  final Set<String> _shownBannerIds = {};
+  bool _countdownShownThisSession = false;
+  bool _popupActive = false;
+  AppState? _listenedState;
+  Timer? _clockTimer;
 
   @override
   void initState() {
     super.initState();
-    if (widget.showAgencyPopup) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Future.delayed(const Duration(milliseconds: 450), () {
-          if (!mounted) return;
-          final phone = AppStateScope.of(context).siteData.settings.whatsappPhone;
-          showPurlyEditPopup(context, whatsappPhone: phone);
-        });
-      });
+    _clockTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (widget.showAgencyPopup) {
+        await Future.delayed(const Duration(milliseconds: 450));
+        if (!mounted) return;
+        final phone = AppStateScope.of(context).siteData.settings.whatsappPhone;
+        _popupActive = true;
+        await showPurlyEditPopup(context, whatsappPhone: phone);
+        _popupActive = false;
+      }
+      if (mounted) _maybeShowFestivalPopup();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = AppStateScope.of(context);
+    if (_listenedState != state) {
+      _listenedState?.removeListener(_onStateChanged);
+      _listenedState = state;
+      _listenedState?.addListener(_onStateChanged);
     }
+  }
+
+  void _onStateChanged() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeShowFestivalPopup();
+    });
+  }
+
+  Future<void> _maybeShowFestivalPopup() async {
+    if (!mounted || _popupActive) return;
+    final state = AppStateScope.of(context);
+    if (state.siteData.settings.maintenanceEnabled && !_maintenanceDismissed) return;
+
+    final countdown = state.siteData.settings.launchCountdown;
+    if (countdown.enabled && !_countdownShownThisSession) {
+      _countdownShownThisSession = true;
+      _popupActive = true;
+      await showLaunchCountdownPopup(context, countdown);
+      _popupActive = false;
+      if (!mounted) return;
+    } else if (!countdown.enabled) {
+      _countdownShownThisSession = false;
+    }
+
+    final banners = state.siteData.festivalBanners;
+    if (banners.isEmpty) return;
+
+    final nextBanner = banners.where((b) => !_shownBannerIds.contains(b.id)).firstOrNull;
+    if (nextBanner == null) return;
+
+    _shownBannerIds.add(nextBanner.id);
+    _popupActive = true;
+    await showFestivalBannerPopup(context, nextBanner);
+    _popupActive = false;
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    _listenedState?.removeListener(_onStateChanged);
+    super.dispose();
   }
 
   @override
@@ -43,70 +114,227 @@ class _MainShellState extends State<MainShell> {
     final maint = state.siteData.settings;
 
     if (maint.maintenanceEnabled && !_maintenanceDismissed) {
+      final tt = Theme.of(context).textTheme;
+      final title = (state.isTelugu ? maint.maintenanceTitleTe : maint.maintenanceTitleEn).trim();
+      final message = (state.isTelugu ? maint.maintenanceMessageTe : maint.maintenanceMessageEn).trim();
+      final displayTitle = title.isNotEmpty
+          ? title
+          : state.t('We’re Upgrading Our Farm Store', 'మేము మా యాప్‌ను అప్‌డేట్ చేస్తున్నాము');
+      final displayMsg = message.isNotEmpty
+          ? message
+          : state.t(
+              'Our catalog is getting a fresh update. For urgent tender coconut or bulk orders, reach us directly on WhatsApp or call.',
+              'తాజా కొబ్బరి ధరలు & స్టాక్ అప్‌డేట్ అవుతున్నాయి. అత్యవసర ఆర్డర్ల కోసం వాట్సాప్ లేదా కాల్ ద్వారా సంప్రదించండి.',
+            );
+
       return Scaffold(
-        backgroundColor: const Color(0xFFF3F8EE),
-        body: SafeArea(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Center(
-                child: Image.asset(
-                  'assets/images/banners/maintenance_screen.jpg',
-                  fit: BoxFit.contain,
-                  width: double.infinity,
-                ),
-              ),
-              // Transparent tap targets aligned over the WhatsApp CTA & Phone Pill
-              Column(
-                children: [
-                  const Spacer(flex: 12),
-                  GestureDetector(
-                    onTap: () => ApiService.openWhatsApp(
-                      maint.whatsappPhone,
-                      '${maint.whatsappGreeting}\nHi, I have an order while the app is under maintenance.',
-                    ),
-                    child: Container(
-                      height: 62,
-                      margin: const EdgeInsets.symmetric(horizontal: 42),
-                      color: Colors.transparent,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () => ApiService.callPhone('+${maint.whatsappPhone}'),
-                    child: Container(
-                      height: 44,
-                      margin: const EdgeInsets.symmetric(horizontal: 64),
-                      color: Colors.transparent,
-                    ),
-                  ),
-                  const Spacer(flex: 4),
+        backgroundColor: const Color(0xFF0A2117),
+        body: Particles(
+          type: ParticleType.leaves,
+          count: 14,
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF0A2117),
+                  Color(0xFF143D2B),
+                  Color(0xFF1B4F37),
+                  Color(0xFF0D281C),
                 ],
               ),
-              Positioned(
-                right: 14,
-                bottom: 12,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
+                child: Column(
                   children: [
-                    FilledButton.tonalIcon(
-                      onPressed: state.isLoading ? null : state.refreshSiteData,
-                      icon: const Icon(Icons.refresh_rounded, size: 16),
-                      label: Text(state.isLoading ? '...' : state.t('Refresh', 'రీఫ్రెష్')),
+                    // Top bar with Refresh & optional Dismiss
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        PressScale(
+                          child: FilledButton.tonalIcon(
+                            onPressed: state.isLoading ? null : state.refreshSiteData,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(alpha: 0.12),
+                              foregroundColor: const Color(0xFFA7F45D),
+                            ),
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: Text(state.isLoading ? '...' : state.t('Refresh', 'రీఫ్రెష్')),
+                          ),
+                        ),
+                        if (maint.maintenanceAllowDismiss) ...[
+                          const SizedBox(width: 8),
+                          PressScale(
+                            child: IconButton.filledTonal(
+                              onPressed: () => setState(() => _maintenanceDismissed = true),
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.white.withValues(alpha: 0.12),
+                                foregroundColor: Colors.white,
+                              ),
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (maint.maintenanceAllowDismiss) ...[
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        onPressed: () => setState(() => _maintenanceDismissed = true),
-                        icon: const Icon(Icons.close_rounded),
+                    const Spacer(),
+                    FadeSlideIn(
+                      child: NeonBorderCard(
+                        active: true,
+                        borderRadius: 28,
+                        backgroundColor: Colors.black.withValues(alpha: 0.34),
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 96,
+                              height: 96,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFA7F45D).withValues(alpha: 0.75),
+                                  width: 2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF42B877).withValues(alpha: 0.35),
+                                    blurRadius: 20,
+                                  ),
+                                ],
+                              ),
+                              child: ClipOval(
+                                child: Container(
+                                  color: Colors.white,
+                                  child: Image.asset(
+                                    'assets/images/logo.jpg',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE5A952).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: const Color(0xFFE5A952).withValues(alpha: 0.55),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.engineering_rounded,
+                                    size: 14,
+                                    color: Color(0xFFE5A952),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    state.t('MAINTENANCE MODE', 'నిర్వహణ మోడ్'),
+                                    style: const TextStyle(
+                                      color: Color(0xFFE5A952),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.0,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              displayTitle,
+                              textAlign: TextAlign.center,
+                              style: tt.headlineMedium?.copyWith(
+                                color: Colors.white,
+                                fontSize: 21,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              displayMsg,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13.5,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            NeonActionButton(
+                              icon: Icons.chat_rounded,
+                              label: state.t('Order on WhatsApp', 'వాట్సాప్‌లో ఆర్డర్ చేయండి'),
+                              onPressed: () => ApiService.openWhatsApp(
+                                maint.whatsappPhone,
+                                '${maint.whatsappGreeting}\nHi, I have an order while the app is under maintenance.',
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              width: double.infinity,
+                              child: PressScale(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => ApiService.callPhone('+${maint.whatsappPhone}'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFFAF7F2),
+                                    side: BorderSide(
+                                      color: Colors.white.withValues(alpha: 0.25),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(vertical: 13),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.call_rounded, size: 17),
+                                  label: Text(
+                                    '${state.t('Call', 'కాల్ చేయండి')} +${maint.whatsappPhone}',
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      'KSR Coconuts™ • Ethakota, East Godavari',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
+      );
+    }
+
+    final now = DateTime.now();
+    if (maint.morningBanner.isActiveAt(now) && !_morningDismissed) {
+      return ScheduledBannerOverlay(
+        banner: maint.morningBanner,
+        isNight: false,
+        onDismiss: () => setState(() => _morningDismissed = true),
+      );
+    }
+    if (maint.nightBanner.isActiveAt(now) && !_nightDismissed) {
+      return ScheduledBannerOverlay(
+        banner: maint.nightBanner,
+        isNight: true,
+        onDismiss: () => setState(() => _nightDismissed = true),
       );
     }
 

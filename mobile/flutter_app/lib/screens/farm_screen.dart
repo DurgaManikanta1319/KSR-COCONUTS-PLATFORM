@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../widgets/animated_widgets.dart';
 import '../widgets/purly_edit_popup.dart';
 import '../widgets/shared_widgets.dart';
 import 'legal_policies_screen.dart';
@@ -22,7 +23,10 @@ class FarmScreen extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         title: Text(state.t('Farm & Info', 'తోట & వివరాలు'), style: tt.headlineMedium),
       ),
-      body: ListView(
+      body: Particles(
+        type: ParticleType.leaves,
+        count: 12,
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           // Founder Story Card
@@ -420,6 +424,7 @@ class FarmScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

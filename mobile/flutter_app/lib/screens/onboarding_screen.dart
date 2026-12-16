@@ -60,8 +60,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final isLast = _page == slides.length - 1;
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
+      body: Particles(
+        type: ParticleType.leaves,
+        count: 14,
+        child: SafeArea(
+          child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -204,6 +207,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

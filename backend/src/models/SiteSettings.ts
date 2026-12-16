@@ -5,6 +5,9 @@ export interface ISiteSettings {
   launchCountdown: {
     enabled: boolean;
     targetDate: string;
+    headlineEn?: string;
+    subtextEn?: string;
+    allowDismiss?: boolean;
   };
   announcementModal: {
     enabled: boolean;
@@ -32,6 +35,26 @@ export interface ISiteSettings {
     messageEn: string;
     messageTe: string;
     etaText: string;
+  };
+  morningBanner?: {
+    enabled: boolean;
+    startTime: string;
+    endTime: string;
+    allowDismiss: boolean;
+    titleEn: string;
+    titleTe: string;
+    messageEn: string;
+    messageTe: string;
+  };
+  nightBanner?: {
+    enabled: boolean;
+    startTime: string;
+    endTime: string;
+    allowDismiss: boolean;
+    titleEn: string;
+    titleTe: string;
+    messageEn: string;
+    messageTe: string;
   };
   homepageSections?: {
     showProducts: boolean;
@@ -66,8 +89,11 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
   {
     key: { type: String, required: true, unique: true, default: 'default' },
     launchCountdown: {
-      enabled: { type: Boolean, default: true },
-      targetDate: { type: String, default: '2026-07-01T10:00:00+05:30' },
+      enabled: { type: Boolean, default: false },
+      targetDate: { type: String, default: '2026-12-31T00:00:00+05:30' },
+      headlineEn: { type: String, default: 'KSR COCONUTS IS LIVE ON PLAY STORE SOON' },
+      subtextEn: { type: String, default: 'Dec 31 12:00 AM Midnight → Jan 1 New Year Launch' },
+      allowDismiss: { type: Boolean, default: true },
     },
     announcementModal: {
       enabled: { type: Boolean, default: true },
@@ -107,6 +133,38 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
         default: 'మేము మా వెబ్‌సైట్‌ను అప్‌డేట్ చేస్తున్నాము. అత్యవసర ఆర్డర్ల కోసం వాట్సాప్‌లో సంప్రదించండి.',
       },
       etaText: { type: String, default: 'Back shortly' },
+    },
+    morningBanner: {
+      enabled: { type: Boolean, default: false },
+      startTime: { type: String, default: '05:00' },
+      endTime: { type: String, default: '09:00' },
+      allowDismiss: { type: Boolean, default: true },
+      titleEn: { type: String, default: '5:30 AM Fresh Harvest Live!' },
+      titleTe: { type: String, default: 'ఉదయం 5:30 తాజా పంట సిద్ధంగా ఉంది!' },
+      messageEn: {
+        type: String,
+        default: 'Early morning farm-fresh tender coconuts from Ethakota are ready for dispatch.',
+      },
+      messageTe: {
+        type: String,
+        default: 'ఈతకోట తోటల నుండి ఉదయాన్నే కోసిన తాజా కొబ్బరి బొండాలు డెలివరీకి సిద్ధంగా ఉన్నాయి.',
+      },
+    },
+    nightBanner: {
+      enabled: { type: Boolean, default: false },
+      startTime: { type: String, default: '22:00' },
+      endTime: { type: String, default: '05:00' },
+      allowDismiss: { type: Boolean, default: true },
+      titleEn: { type: String, default: 'Orchards Resting for Tonight' },
+      titleTe: { type: String, default: 'రాత్రి తోట విశ్రాంతి సమయం' },
+      messageEn: {
+        type: String,
+        default: 'Pre-book your 5:30 AM morning tender coconuts now for early doorstep delivery.',
+      },
+      messageTe: {
+        type: String,
+        default: 'రేపు ఉదయం 5:30 డెలివరీ కోసం ఇప్పుడే మీ తాజా కొబ్బరి బొండాలను బుక్ చేసుకోండి.',
+      },
     },
     homepageSections: {
       showProducts: { type: Boolean, default: true },

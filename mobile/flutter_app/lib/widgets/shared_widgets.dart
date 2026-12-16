@@ -99,7 +99,10 @@ void showProductDetailSheet(BuildContext context, ProductItem product) {
           final tt = Theme.of(ctx).textTheme;
           final lang = state.language;
 
-          return DraggableScrollableSheet(
+          return Particles(
+            type: ParticleType.drops,
+            count: 12,
+            child: DraggableScrollableSheet(
             initialChildSize: 0.82,
             minChildSize: 0.5,
             maxChildSize: 0.94,
@@ -347,6 +350,7 @@ void showProductDetailSheet(BuildContext context, ProductItem product) {
                 ],
               );
             },
+          ),
           );
         },
       );
@@ -414,7 +418,10 @@ void showUpiCheckoutSheet(
           final cs = Theme.of(ctx).colorScheme;
           final tt = Theme.of(ctx).textTheme;
 
-          return Padding(
+          return Particles(
+            type: ParticleType.confetti,
+            count: 12,
+            child: Padding(
             padding: EdgeInsets.only(
               left: 20,
               right: 20,
@@ -519,7 +526,8 @@ void showUpiCheckoutSheet(
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton.icon(
+                    child: PressScale(
+                      child: ElevatedButton.icon(
                       onPressed: submitting
                           ? null
                           : () async {
@@ -607,10 +615,12 @@ void showUpiCheckoutSheet(
                             : state.t('Confirm Payment & Notify on WhatsApp', 'చెల్లింపు నిర్ధారించండి'),
                       ),
                     ),
+                    ),
                   ),
                 ],
               ),
             ),
+          ),
           );
         },
       );

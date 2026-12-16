@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Wrench, Power, Check, Sparkles, ExternalLink } from 'lucide-react';
+import { Wrench, Power, Check, Sparkles, ExternalLink, Sunrise, Moon, Timer } from 'lucide-react';
 import Link from 'next/link';
 
 interface MaintenanceState {
@@ -15,12 +15,63 @@ interface MaintenanceState {
   etaText: string;
 }
 
+interface ScheduledBannerState {
+  enabled: boolean;
+  startTime: string;
+  endTime: string;
+  allowDismiss: boolean;
+  titleEn: string;
+  titleTe: string;
+  messageEn: string;
+  messageTe: string;
+}
+
+interface LaunchCountdownState {
+  enabled: boolean;
+  targetDate: string;
+  headlineEn: string;
+  subtextEn: string;
+  allowDismiss: boolean;
+}
+
 interface FullSettings {
-  launchCountdown: { enabled: boolean; targetDate: string };
+  launchCountdown: LaunchCountdownState;
   announcementModal: Record<string, unknown>;
   whatsapp: { phoneNumber: string; defaultGreeting: string };
   maintenanceBanner: MaintenanceState;
+  morningBanner?: ScheduledBannerState;
+  nightBanner?: ScheduledBannerState;
 }
+
+const DEFAULT_COUNTDOWN: LaunchCountdownState = {
+  enabled: false,
+  targetDate: '2026-12-31T00:00:00+05:30',
+  headlineEn: 'KSR COCONUTS IS LIVE ON PLAY STORE SOON',
+  subtextEn: 'Dec 31 12:00 AM Midnight → Jan 1 New Year Launch',
+  allowDismiss: true,
+};
+
+const DEFAULT_MORNING_BANNER: ScheduledBannerState = {
+  enabled: false,
+  startTime: '05:00',
+  endTime: '09:00',
+  allowDismiss: true,
+  titleEn: '5:30 AM Fresh Harvest Live!',
+  titleTe: 'ఉదయం 5:30 తాజా పంట సిద్ధంగా ఉంది!',
+  messageEn: 'Early morning farm-fresh tender coconuts from Ethakota are ready for dispatch.',
+  messageTe: 'ఈతకోట తోటల నుండి ఉదయాన్నే కోసిన తాజా కొబ్బరి బొండాలు డెలివరీకి సిద్ధంగా ఉన్నాయి.',
+};
+
+const DEFAULT_NIGHT_BANNER: ScheduledBannerState = {
+  enabled: false,
+  startTime: '22:00',
+  endTime: '05:00',
+  allowDismiss: true,
+  titleEn: 'Orchards Resting for Tonight',
+  titleTe: 'రాత్రి తోట విశ్రాంతి సమయం',
+  messageEn: 'Pre-book your 5:30 AM morning tender coconuts now for early doorstep delivery.',
+  messageTe: 'రేపు ఉదయం 5:30 డెలివరీ కోసం ఇప్పుడే మీ తాజా కొబ్బరి బొండాలను బుక్ చేసుకోండి.',
+};
 
 const DEFAULT_MAINTENANCE: MaintenanceState = {
   enabled: false,
@@ -63,9 +114,14 @@ const PRESETS = [
 export default function AdminMaintenancePage() {
   const [fullSettings, setFullSettings] = useState<FullSettings | null>(null);
   const [form, setForm] = useState<MaintenanceState>(DEFAULT_MAINTENANCE);
+  const [morningForm, setMorningForm] = useState<ScheduledBannerState>(DEFAULT_MORNING_BANNER);
+  const [nightForm, setNightForm] = useState<ScheduledBannerState>(DEFAULT_NIGHT_BANNER);
+  const [countdownForm, setCountdownForm] = useState<LaunchCountdownState>(DEFAULT_COUNTDOWN);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingScheduled, setSavingScheduled] = useState(false);
+  const [savingCountdown, setSavingCountdown] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -77,6 +133,9 @@ export default function AdminMaintenancePage() {
       const s = data.settings;
       setFullSettings(s);
       setForm({ ...DEFAULT_MAINTENANCE, ...(s?.maintenanceBanner || {}) });
+      setMorningForm({ ...DEFAULT_MORNING_BANNER, ...(s?.morningBanner || {}) });
+      setNightForm({ ...DEFAULT_NIGHT_BANNER, ...(s?.nightBanner || {}) });
+      setCountdownForm({ ...DEFAULT_COUNTDOWN, ...(s?.launchCountdown || {}) });
       setError('');
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -102,13 +161,79 @@ export default function AdminMaintenancePage() {
       body: JSON.stringify({
         ...fullSettings,
         maintenanceBanner: nextState,
+        morningBanner: morningForm,
+        nightBanner: nightForm,
       }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to update maintenance state');
     setFullSettings(data.settings);
     setForm({ ...DEFAULT_MAINTENANCE, ...(data.settings?.maintenanceBanner || nextState) });
+    setMorningForm({ ...DEFAULT_MORNING_BANNER, ...(data.settings?.morningBanner || morningForm) });
+    setNightForm({ ...DEFAULT_NIGHT_BANNER, ...(data.settings?.nightBanner || nightForm) });
     setStatusMsg(msg);
+  };
+
+  const handleSaveCountdown = async (nextCountdown: LaunchCountdownState, customMsg?: string) => {
+    if (!fullSettings) return;
+    setSavingCountdown(true);
+    setError('');
+    setStatusMsg('');
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...fullSettings,
+          launchCountdown: nextCountdown,
+          maintenanceBanner: form,
+          morningBanner: morningForm,
+          nightBanner: nightForm,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save countdown');
+      setFullSettings(data.settings);
+      setCountdownForm({ ...DEFAULT_COUNTDOWN, ...(data.settings?.launchCountdown || nextCountdown) });
+      setStatusMsg(
+        customMsg ||
+          (nextCountdown.enabled
+            ? 'Play Store Launch Countdown popup is now ON in the app!'
+            : 'Play Store Launch Countdown popup turned OFF.')
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save countdown');
+    } finally {
+      setSavingCountdown(false);
+    }
+  };
+
+  const handleSaveScheduledBanners = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fullSettings) return;
+    setSavingScheduled(true);
+    setError('');
+    setStatusMsg('');
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...fullSettings,
+          maintenanceBanner: form,
+          morningBanner: morningForm,
+          nightBanner: nightForm,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save scheduled banners');
+      setFullSettings(data.settings);
+      setStatusMsg('Morning & Night scheduled app banners saved and synced!');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save scheduled banners');
+    } finally {
+      setSavingScheduled(false);
+    }
   };
 
   const handleInstantToggle = async () => {
@@ -343,6 +468,268 @@ export default function AdminMaintenancePage() {
         >
           <Check className="w-4 h-4" />
           <span>{saving ? 'Saving...' : 'Save Maintenance Settings'}</span>
+        </button>
+      </form>
+
+      {/* Scheduled Morning & Night App Banners */}
+      <form
+        id="scheduled-banners"
+        onSubmit={handleSaveScheduledBanners}
+        className="bg-[#0b1911] border border-emerald-500/15 rounded-2xl p-6 space-y-6"
+      >
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <Sunrise className="w-5 h-5 text-amber-400" />
+            Scheduled App Banners (Morning Fresh &amp; Night Sleep)
+          </h2>
+          <p className="text-xs text-neutral-400 mt-1">
+            Automatically display custom banners in the Flutter app during your chosen time windows.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Early Morning Fresh Startup Banner */}
+          <div className="p-4 rounded-2xl bg-[#07110b] border border-amber-500/25 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sunrise className="w-4 h-4 text-amber-400" />
+                <span className="text-sm font-bold text-white">Early Morning Fresh Banner</span>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs text-neutral-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={morningForm.enabled}
+                  onChange={(e) => setMorningForm({ ...morningForm, enabled: e.target.checked })}
+                />
+                <span>Enabled</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] text-neutral-400 mb-1">Start Time</label>
+                <input
+                  type="time"
+                  value={morningForm.startTime}
+                  onChange={(e) => setMorningForm({ ...morningForm, startTime: e.target.value })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-neutral-400 mb-1">End Time</label>
+                <input
+                  type="time"
+                  value={morningForm.endTime}
+                  onChange={(e) => setMorningForm({ ...morningForm, endTime: e.target.value })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs text-neutral-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={morningForm.allowDismiss}
+                onChange={(e) => setMorningForm({ ...morningForm, allowDismiss: e.target.checked })}
+              />
+              <span>Allow user to dismiss &amp; continue shopping</span>
+            </label>
+
+            <input
+              value={morningForm.titleEn}
+              onChange={(e) => setMorningForm({ ...morningForm, titleEn: e.target.value })}
+              placeholder="Title (English)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+            <input
+              value={morningForm.titleTe}
+              onChange={(e) => setMorningForm({ ...morningForm, titleTe: e.target.value })}
+              placeholder="Title (Telugu)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+            <textarea
+              rows={2}
+              value={morningForm.messageEn}
+              onChange={(e) => setMorningForm({ ...morningForm, messageEn: e.target.value })}
+              placeholder="Message (English)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+            <textarea
+              rows={2}
+              value={morningForm.messageTe}
+              onChange={(e) => setMorningForm({ ...morningForm, messageTe: e.target.value })}
+              placeholder="Message (Telugu)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+          </div>
+
+          {/* Night Sleep Banner */}
+          <div className="p-4 rounded-2xl bg-[#07110b] border border-indigo-500/25 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Moon className="w-4 h-4 text-indigo-400" />
+                <span className="text-sm font-bold text-white">Night Sleep Banner</span>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs text-neutral-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={nightForm.enabled}
+                  onChange={(e) => setNightForm({ ...nightForm, enabled: e.target.checked })}
+                />
+                <span>Enabled</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] text-neutral-400 mb-1">Start Time (e.g. 22:00)</label>
+                <input
+                  type="time"
+                  value={nightForm.startTime}
+                  onChange={(e) => setNightForm({ ...nightForm, startTime: e.target.value })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-neutral-400 mb-1">End Time (e.g. 05:00)</label>
+                <input
+                  type="time"
+                  value={nightForm.endTime}
+                  onChange={(e) => setNightForm({ ...nightForm, endTime: e.target.value })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs text-neutral-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={nightForm.allowDismiss}
+                onChange={(e) => setNightForm({ ...nightForm, allowDismiss: e.target.checked })}
+              />
+              <span>Allow user to dismiss &amp; pre-order</span>
+            </label>
+
+            <input
+              value={nightForm.titleEn}
+              onChange={(e) => setNightForm({ ...nightForm, titleEn: e.target.value })}
+              placeholder="Title (English)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+            <input
+              value={nightForm.titleTe}
+              onChange={(e) => setNightForm({ ...nightForm, titleTe: e.target.value })}
+              placeholder="Title (Telugu)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+            <textarea
+              rows={2}
+              value={nightForm.messageEn}
+              onChange={(e) => setNightForm({ ...nightForm, messageEn: e.target.value })}
+              placeholder="Message (English)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+            <textarea
+              rows={2}
+              value={nightForm.messageTe}
+              onChange={(e) => setNightForm({ ...nightForm, messageTe: e.target.value })}
+              placeholder="Message (Telugu)"
+              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={savingScheduled}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white cursor-pointer disabled:opacity-50"
+        >
+          <Check className="w-4 h-4" />
+          <span>{savingScheduled ? 'Saving...' : 'Save Scheduled Morning & Night Banners'}</span>
+        </button>
+      </form>
+
+      {/* Play Store Launch Countdown Popup */}
+      <form
+        id="launch-countdown"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSaveCountdown(countdownForm, 'Play Store Launch Countdown settings saved!');
+        }}
+        className="bg-[#0b1911] border border-emerald-500/20 rounded-2xl p-6 space-y-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <Timer className="w-5 h-5 text-emerald-400" />
+              Play Store Launch Countdown Popup
+            </h2>
+            <p className="text-xs text-neutral-400 mt-1">
+              Full-screen cinematic countdown popup in the Flutter app (Dec 31 12:00 AM → Jan 1 New Year).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={savingCountdown}
+            onClick={() => void handleSaveCountdown({ ...countdownForm, enabled: !countdownForm.enabled })}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+              countdownForm.enabled
+                ? 'bg-emerald-500 text-[#07110b] hover:bg-emerald-400'
+                : 'bg-white/10 text-neutral-200 hover:bg-white/15'
+            }`}
+          >
+            <Power className="w-3.5 h-3.5" />
+            <span>{countdownForm.enabled ? 'Countdown ON (Live)' : 'Countdown OFF'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs text-neutral-400 mb-1">
+              Target Launch Date &amp; Time (ISO / IST)
+            </label>
+            <input
+              value={countdownForm.targetDate}
+              onChange={(e) => setCountdownForm({ ...countdownForm, targetDate: e.target.value })}
+              placeholder="2026-12-31T00:00:00+05:30"
+              className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+            />
+          </div>
+          <div className="flex items-end pb-2">
+            <label className="inline-flex items-center gap-2 text-sm text-neutral-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={countdownForm.allowDismiss}
+                onChange={(e) => setCountdownForm({ ...countdownForm, allowDismiss: e.target.checked })}
+              />
+              <span>Allow user to dismiss &amp; explore app</span>
+            </label>
+          </div>
+          <div>
+            <label className="block text-xs text-neutral-400 mb-1">Headline</label>
+            <input
+              value={countdownForm.headlineEn}
+              onChange={(e) => setCountdownForm({ ...countdownForm, headlineEn: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-neutral-400 mb-1">Event Window Subtext</label>
+            <input
+              value={countdownForm.subtextEn}
+              onChange={(e) => setCountdownForm({ ...countdownForm, subtextEn: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={savingCountdown}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white cursor-pointer disabled:opacity-50"
+        >
+          <Check className="w-4 h-4" />
+          <span>{savingCountdown ? 'Saving...' : 'Save Countdown Settings'}</span>
         </button>
       </form>
     </div>

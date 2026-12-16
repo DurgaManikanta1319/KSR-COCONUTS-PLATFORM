@@ -17,6 +17,9 @@ import {
   Activity,
   Download,
   Boxes,
+  Sunrise,
+  Bell,
+  Timer,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
 
@@ -260,6 +263,73 @@ export default function AdminOverviewPage() {
             </Link>
           );
         })}
+      </div>
+
+      {/* App Controls & Scheduled Banners */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Link
+          href="/admin/maintenance#scheduled-banners"
+          className="p-5 rounded-2xl bg-[#0b1911] border border-amber-500/20 hover:border-amber-400/50 transition-colors flex items-center justify-between gap-3 group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+              <Sunrise className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-white">Morning &amp; Night Banners</div>
+              <div className="text-xs text-neutral-400">Custom fresh startup &amp; sleep timings</div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-amber-400 group-hover:translate-x-1 transition-transform" />
+        </Link>
+
+        <Link
+          href="/admin/notifications"
+          className="p-5 rounded-2xl bg-[#0b1911] border border-emerald-500/20 hover:border-emerald-400/50 transition-colors flex items-center justify-between gap-3 group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-white">Notifications &amp; Alerts</div>
+              <div className="text-xs text-neutral-400">Instant Android push notifications</div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-1 transition-transform" />
+        </Link>
+
+        <Link
+          href="/admin/festivals"
+          className="p-5 rounded-2xl bg-[#0b1911] border border-emerald-500/20 hover:border-emerald-400/50 transition-colors flex items-center justify-between gap-3 group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-white">Festivals &amp; Banners</div>
+              <div className="text-xs text-neutral-400">Seasonal app popup banners</div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-1 transition-transform" />
+        </Link>
+
+        <Link
+          href="/admin/maintenance#launch-countdown"
+          className="p-5 rounded-2xl bg-[#0b1911] border border-emerald-500/20 hover:border-emerald-400/50 transition-colors flex items-center justify-between gap-3 group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <Timer className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-white">Play Store Countdown</div>
+              <div className="text-xs text-neutral-400">Dec 31 – Jan 1 launch popup</div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-1 transition-transform" />
+        </Link>
       </div>
 
       {/* Low Stock Alerts & Recent Activity */}

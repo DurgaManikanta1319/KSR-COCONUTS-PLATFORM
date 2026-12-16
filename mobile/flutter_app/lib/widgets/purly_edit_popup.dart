@@ -48,9 +48,14 @@ class _PurlyEditDialog extends StatelessWidget {
     return Center(
       child: Material(
         color: Colors.transparent,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 22),
-          padding: const EdgeInsets.all(22),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: Particles(
+            type: ParticleType.confetti,
+            count: 14,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 22),
+              padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             color: _obsidian,
             borderRadius: BorderRadius.circular(26),
@@ -198,39 +203,43 @@ class _PurlyEditDialog extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: _cardBorder),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                      child: PressScale(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: _cardBorder),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
+                          child: const Text('Explore App', style: TextStyle(fontWeight: FontWeight.w700)),
                         ),
-                        child: const Text('Explore App', style: TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          ApiService.openWhatsApp(
-                            whatsappPhone,
-                            'Hi PurlyEdit Agency! I saw your design on the KSR Coconuts app and want to inquire about your web/app/media services.',
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _crimson,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                      child: PressScale(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            ApiService.openWhatsApp(
+                              whatsappPhone,
+                              'Hi PurlyEdit Agency! I saw your design on the KSR Coconuts app and want to inquire about your web/app/media services.',
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _crimson,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
+                          icon: const Icon(Icons.chat_rounded, size: 16),
+                          label: const Text('Hire Us', style: TextStyle(fontWeight: FontWeight.w700)),
                         ),
-                        icon: const Icon(Icons.chat_rounded, size: 16),
-                        label: const Text('Hire Us', style: TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ],
@@ -248,6 +257,8 @@ class _PurlyEditDialog extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
           ),
         ),
       ),

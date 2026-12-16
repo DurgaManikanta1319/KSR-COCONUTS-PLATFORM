@@ -16,6 +16,10 @@ export async function GET() {
     const merged = {
       ...DEFAULT_SITE_SETTINGS,
       ...settings,
+      launchCountdown: {
+        ...DEFAULT_SITE_SETTINGS.launchCountdown,
+        ...(settings.launchCountdown || {}),
+      },
       upi: {
         ...DEFAULT_SITE_SETTINGS.upi,
         ...(settings.upi || {}),
@@ -23,6 +27,14 @@ export async function GET() {
       maintenanceBanner: {
         ...DEFAULT_SITE_SETTINGS.maintenanceBanner,
         ...(settings.maintenanceBanner || {}),
+      },
+      morningBanner: {
+        ...DEFAULT_SITE_SETTINGS.morningBanner,
+        ...(settings.morningBanner || {}),
+      },
+      nightBanner: {
+        ...DEFAULT_SITE_SETTINGS.nightBanner,
+        ...(settings.nightBanner || {}),
       },
     };
     return NextResponse.json({ settings: merged });
@@ -47,6 +59,8 @@ export async function PUT(req: NextRequest) {
           whatsapp: body.whatsapp,
           upi: body.upi,
           maintenanceBanner: body.maintenanceBanner,
+          ...(body.morningBanner ? { morningBanner: body.morningBanner } : {}),
+          ...(body.nightBanner ? { nightBanner: body.nightBanner } : {}),
           ...(body.homepageSections ? { homepageSections: body.homepageSections } : {}),
           ...(body.aboutUs ? { aboutUs: body.aboutUs } : {}),
           ...(body.contactInfo ? { contactInfo: body.contactInfo } : {}),

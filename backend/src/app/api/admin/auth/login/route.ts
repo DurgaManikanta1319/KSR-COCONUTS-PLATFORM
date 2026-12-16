@@ -65,11 +65,15 @@ export async function POST(req: NextRequest) {
 
     recordLoginAttempt(normalizedEmail, true, ip, ua, `Login successful (${role})`);
     const token = await signAdminToken(normalizedEmail, role);
+    const isHttps =
+      req.nextUrl.protocol === 'https:' ||
+      req.headers.get('x-forwarded-proto') === 'https';
+
     const response = NextResponse.json({ ok: true, email: normalizedEmail, role });
     response.cookies.set(ADMIN_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttps,
       path: '/',
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });

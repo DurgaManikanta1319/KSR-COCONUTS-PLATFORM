@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/admin-assets/_next/:path*",
-        destination: `${adminUrl}/_next/:path*`,
+        destination: `${adminUrl}/admin-assets/_next/:path*`,
       },
       {
         source: "/api/:path*",
