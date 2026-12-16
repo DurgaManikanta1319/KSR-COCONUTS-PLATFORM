@@ -10,6 +10,7 @@ class ApiService {
   // Users can change this in Farm -> App Settings to their deployed domain (e.g., https://ksrcoconuts.com).
   String baseUrl;
   String? _adminCookie;
+  int? lastSyncVersion;
 
   bool get isAdminLoggedIn => _adminCookie != null && _adminCookie!.isNotEmpty;
 
@@ -19,12 +20,29 @@ class ApiService {
                 ? 'https://ksrcoconuts.com'
                 : 'http://localhost:3000');
 
+  Future<int?> fetchSyncVersion() async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/version');
+      final res = await http.get(uri).timeout(const Duration(seconds: 3));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+        final v = decoded['version'];
+        if (v is int) return v;
+      }
+    } catch (_) {
+      // Ignore transient network errors
+    }
+    return null;
+  }
+
   Future<SiteData> fetchSiteData() async {
     try {
       final uri = Uri.parse('$baseUrl/api/public/site-data');
       final res = await http.get(uri).timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+        final v = decoded['version'];
+        if (v is int) lastSyncVersion = v;
         return SiteData.fromJson(decoded);
       }
     } catch (_) {

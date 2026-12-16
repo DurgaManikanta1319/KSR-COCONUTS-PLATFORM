@@ -17,14 +17,14 @@ export const metadata: Metadata = {
   description: "Premium quality fresh tender coconuts, mature coconuts, and organic coconut oil delivered direct from the farms of Ethakota, East Godavari, Andhra Pradesh.",
   keywords: "KSR Coconuts, Ethakota Coconuts, East Godavari Coconuts, Tender Coconut wholesale, Copra suppliers, Coconut oil Andhra Pradesh, buy fresh coconuts online",
   authors: [{ name: "KSR Coconuts Team" }],
-  metadataBase: new URL("https://ksrcoconuts.com"),
+  metadataBase: new URL("https://ksrcoconuts.online"),
   alternates: {
     canonical: "/",
   },
   openGraph: {
     title: "KSR Coconuts | Premium Farm Coconuts Direct From Ethakota",
     description: "Order premium, chemical-free coconuts directly harvested from our organic orchards in East Godavari. Fast wholesale and home delivery.",
-    url: "https://ksrcoconuts.com",
+    url: "https://ksrcoconuts.online",
     siteName: "KSR Coconuts",
     images: [
       {
@@ -66,9 +66,9 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     "name": "KSR COCONUTS",
-    "image": "https://ksrcoconuts.com/og-image.jpg",
-    "@id": "https://ksrcoconuts.com/#localbusiness",
-    "url": "https://ksrcoconuts.com",
+    "image": "https://ksrcoconuts.online/og-image.jpg",
+    "@id": "https://ksrcoconuts.online/#localbusiness",
+    "url": "https://ksrcoconuts.online",
     "telephone": "+919989152333",
     "email": "ksrcoconuts@gmail.com",
     "priceRange": "$$",

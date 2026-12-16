@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Package,
@@ -20,20 +20,34 @@ import {
   X,
   ExternalLink,
   Palmtree,
+  ShoppingBag,
+  IndianRupee,
+  Boxes,
+  Users,
+  Megaphone,
+  FileSpreadsheet,
+  ShieldCheck,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { href: '/admin', label: 'Overview', icon: LayoutDashboard },
-  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/admin/products', label: 'Products', icon: Package },
+  { href: '/admin/pricing', label: 'Pricing', icon: IndianRupee },
+  { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
+  { href: '/admin/customers', label: 'Customers', icon: Users },
   { href: '/admin/delivery', label: 'Delivery Zones', icon: Truck },
-  { href: '/admin/gallery', label: 'Gallery', icon: ImageIcon },
+  { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
   { href: '/admin/festivals', label: 'Festivals & Banners', icon: Sparkles },
+  { href: '/admin/gallery', label: 'Gallery', icon: ImageIcon },
   { href: '/admin/invoices', label: 'Invoices & Bills', icon: Receipt },
   { href: '/admin/payments', label: 'UPI Payments', icon: QrCode },
+  { href: '/admin/reports', label: 'Reports & Finance', icon: FileSpreadsheet },
+  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/content', label: 'Site & Content', icon: SlidersHorizontal },
+  { href: '/admin/inquiries', label: 'Enquiries & Support', icon: MessageSquare },
   { href: '/admin/maintenance', label: 'Maintenance', icon: Wrench },
-  { href: '/admin/inquiries', label: 'Inquiries', icon: MessageSquare },
+  { href: '/admin/security', label: 'Admin Security', icon: ShieldCheck },
 ];
 
 export function AdminShell({
@@ -44,16 +58,32 @@ export function AdminShell({
   adminEmail: string;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return;
+    const es = new EventSource('/api/public/events');
+    const handleEvent = (ev: MessageEvent) => {
+      try {
+        const detail = JSON.parse(ev.data);
+        window.dispatchEvent(new CustomEvent('ksr:sync', { detail }));
+      } catch {
+        // Ignore malformed event
+      }
+    };
+    es.addEventListener('site_updated', handleEvent);
+    es.addEventListener('admin_updated', handleEvent);
+    return () => {
+      es.close();
+    };
+  }, []);
 
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
-      router.push('/admin/login');
-      router.refresh();
+      await fetch('/api/admin/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      window.location.assign('/admin/login');
     } finally {
       setLoggingOut(false);
     }

@@ -26,5 +26,7 @@ const ReviewSchema = new Schema<IReview>(
   { timestamps: true }
 );
 
+ReviewSchema.index({ isActive: 1, sortOrder: 1, createdAt: -1 });
+
 export const Review: Model<IReview> =
   mongoose.models.Review || mongoose.model<IReview>('Review', ReviewSchema);

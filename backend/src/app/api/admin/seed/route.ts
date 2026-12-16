@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdminAndDb } from '@/lib/admin-api';
+import { notifyResourceChanged, recordAuditLog } from '@/lib/site-sync';
 import { SiteSettings } from '@/models/SiteSettings';
 import { Product } from '@/models/Product';
 import { DeliveryZone } from '@/models/DeliveryZone';
@@ -51,6 +52,18 @@ export async function POST() {
     if ((await FAQ.countDocuments()) === 0) {
       await FAQ.insertMany(DEFAULT_FAQS);
       seeded.faqs = DEFAULT_FAQS.length;
+    }
+
+    if (Object.keys(seeded).length > 0) {
+      notifyResourceChanged('seed', 'seed');
+      recordAuditLog({
+        actorEmail: auth.session.email,
+        actorRole: auth.session.role,
+        action: 'seed',
+        resource: 'seed',
+        resourceId: 'default',
+        summary: `Seeded collections: ${Object.keys(seeded).join(', ')}`,
+      });
     }
 
     return NextResponse.json({ ok: true, seeded });

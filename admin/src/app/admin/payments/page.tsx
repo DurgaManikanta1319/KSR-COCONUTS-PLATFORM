@@ -60,13 +60,12 @@ export default function AdminPaymentsPage() {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'all' | PaymentOrderDoc['status']>('all');
 
-  const loadAll = useCallback(async () => {
-    setError('');
+  const loadAll = useCallback(async (signal?: AbortSignal) => {
     try {
       const [payRes, prodRes, setRes] = await Promise.all([
-        fetch('/api/admin/payments'),
-        fetch('/api/admin/products'),
-        fetch('/api/admin/settings'),
+        fetch('/api/admin/payments', { signal }),
+        fetch('/api/admin/products', { signal }),
+        fetch('/api/admin/settings', { signal }),
       ]);
       const [payData, prodData, setData] = await Promise.all([
         payRes.json(),
@@ -77,22 +76,40 @@ export default function AdminPaymentsPage() {
       setOrders(payData.items || []);
       const prods: CatalogProduct[] = prodData.items || [];
       setProducts(prods);
-      if (prods.length > 0 && !selectedSlug) {
-        setSelectedSlug(prods[0].slug);
-        setCustomRate(parsePrice(prods[0].price) || 35);
+      if (prods.length > 0) {
+        setSelectedSlug((prev) => {
+          if (prev) return prev;
+          setCustomRate(parsePrice(prods[0].price) || 35);
+          return prods[0].slug;
+        });
       }
       if (setData.settings) {
         setFullSettings(setData.settings);
         setUpiId(setData.settings.upi?.upiId || '9989152333@ybl');
         setPayeeName(setData.settings.upi?.payeeName || 'KSR COCONUTS');
       }
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     }
-  }, [selectedSlug]);
+  }, []);
 
   useEffect(() => {
-    loadAll();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => loadAll(controller.signal));
+
+    const onSync = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ resource?: string }>).detail;
+      if (!detail?.resource || detail.resource === 'payments' || detail.resource === 'products') {
+        void loadAll();
+      }
+    };
+    window.addEventListener('ksr:sync', onSync);
+    return () => {
+      controller.abort();
+      window.removeEventListener('ksr:sync', onSync);
+    };
   }, [loadAll]);
 
   const selectedProduct = useMemo(
@@ -101,7 +118,6 @@ export default function AdminPaymentsPage() {
   );
 
   const posTotal = Math.max(1, quantity) * Math.max(0, customRate);
-  const posRef = `KSR-POS-${quantity}`;
   const posUpiUri = buildUpiUri({
     upiId,
     payeeName,
@@ -158,11 +174,16 @@ export default function AdminPaymentsPage() {
           status: 'pending_verification',
         }),
       });
-      if (!res.ok) throw new Error('Failed to create payment order');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to create payment order');
       setCustomerName('');
       setCustomerPhone('');
       setMsg('Payment request recorded! Verify once received in your UPI app.');
-      await loadAll();
+      if (data.item) {
+        setOrders((prev) => [data.item, ...prev]);
+      } else {
+        await loadAll();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed');
     } finally {
@@ -171,18 +192,34 @@ export default function AdminPaymentsPage() {
   };
 
   const updateStatus = async (id: string, status: PaymentOrderDoc['status']) => {
-    await fetch(`/api/admin/payments/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    await loadAll();
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/payments/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update status');
+      setOrders((prev) => prev.map((o) => (o._id === id ? data.item || { ...o, status } : o)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update status');
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this payment record?')) return;
-    await fetch(`/api/admin/payments/${id}`, { method: 'DELETE' });
-    await loadAll();
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/payments/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to delete payment record');
+      }
+      setOrders((prev) => prev.filter((o) => o._id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete');
+    }
   };
 
   const verifiedTotal = orders

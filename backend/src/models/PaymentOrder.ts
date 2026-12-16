@@ -39,6 +39,10 @@ const PaymentOrderSchema = new Schema<IPaymentOrder>(
   { timestamps: true }
 );
 
+PaymentOrderSchema.index({ status: 1, createdAt: -1 });
+PaymentOrderSchema.index({ createdAt: -1 });
+PaymentOrderSchema.index({ utrNumber: 1 });
+
 export const PaymentOrder: Model<IPaymentOrder> =
   mongoose.models.PaymentOrder ||
   mongoose.model<IPaymentOrder>('PaymentOrder', PaymentOrderSchema);

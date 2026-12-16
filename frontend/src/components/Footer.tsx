@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useApp } from '@/context/AppContext';
 import { Mail, Phone, MapPin, Send, QrCode } from 'lucide-react';
 
@@ -19,23 +20,24 @@ export const Footer: React.FC = () => {
   };
 
   const navLinks = [
-    { name: t.nav.home, href: '#home' },
-    { name: t.nav.about, href: '#about' },
-    { name: t.nav.products, href: '#products' },
-    { name: t.nav.wholesale, href: '#wholesale' },
-    { name: t.nav.delivery, href: '#delivery' },
-    { name: t.nav.gallery, href: '#gallery' },
-    { name: t.nav.reviews, href: '#reviews' },
-    { name: t.nav.faq, href: '#faq' },
-    { name: t.nav.contact, href: '#contact' },
+    { name: t.nav.home, href: '/' },
+    { name: t.nav.about, href: '/about' },
+    { name: t.nav.products, href: '/#products' },
+    { name: t.nav.wholesale, href: '/#wholesale' },
+    { name: t.nav.delivery, href: '/#delivery' },
+    { name: t.nav.gallery, href: '/#gallery' },
+    { name: t.nav.faq, href: '/#faq' },
+    { name: t.nav.contact, href: '/contact' },
   ];
 
-  const productRanges = [
-    t.products.items.tender.title,
-    t.products.items.mature.title,
-    t.products.items.water.title,
-    t.products.items.dry.title,
-    t.products.items.oil.title,
+  const legalLinks = [
+    { name: 'Privacy Policy', href: '/privacy-policy' },
+    { name: 'Terms & Conditions', href: '/terms' },
+    { name: 'Shipping & Delivery', href: '/shipping-policy' },
+    { name: 'Cancellation Policy', href: '/cancellation-policy' },
+    { name: 'Refund Policy', href: '/refund-policy' },
+    { name: 'Return Policy', href: '/return-policy' },
+    { name: 'Delete Account', href: '/delete-account' },
   ];
 
   return (
@@ -78,6 +80,68 @@ export const Footer: React.FC = () => {
                 <span>Ethakota, East Godavari, AP, India</span>
               </div>
             </div>
+
+            {/* Social & Handle SVG Icons */}
+            <div className="flex items-center gap-2.5 pt-1">
+              <a
+                href="https://wa.me/919989152333"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                title="WhatsApp"
+                className="w-9 h-9 rounded-xl bg-neutral-900 border border-white/10 hover:border-emerald-500/60 hover:text-emerald-400 flex items-center justify-center transition-all"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.344-5.141-4.547-.141-.203-1.234-1.641-1.234-3.125 0-1.484.781-2.219 1.063-2.516.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.109.203-.156.328-.313.5-.156.172-.328.391-.469.516-.156.156-.313.328-.141.641.188.313.813 1.344 1.75 2.172 1.203 1.078 2.219 1.406 2.531 1.563.313.156.5.125.688-.078.188-.219.797-.938 1.016-1.25.203-.313.422-.266.703-.156.281.094 1.797.844 2.109 1 .313.156.516.234.594.359.078.141.078.797-.172 1.5z" />
+                </svg>
+              </a>
+              <a
+                href="https://instagram.com/ksrcoconuts"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                title="Instagram"
+                className="w-9 h-9 rounded-xl bg-neutral-900 border border-white/10 hover:border-pink-500/60 hover:text-pink-400 flex items-center justify-center transition-all"
+              >
+                <svg className="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+              </a>
+              <a
+                href="https://facebook.com/ksrcoconuts"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                title="Facebook"
+                className="w-9 h-9 rounded-xl bg-neutral-900 border border-white/10 hover:border-blue-500/60 hover:text-blue-400 flex items-center justify-center transition-all"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z" />
+                </svg>
+              </a>
+              <a
+                href="https://youtube.com/@ksrcoconuts"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                title="YouTube"
+                className="w-9 h-9 rounded-xl bg-neutral-900 border border-white/10 hover:border-red-500/60 hover:text-red-400 flex items-center justify-center transition-all"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M23.498 6.163c-.272-.997-1.078-1.785-2.093-2.057C19.57 3.545 12 3.545 12 3.545s-7.57 0-9.405.561C1.58 4.378.774 5.166.502 6.163.003 7.993 0 12 0 12s.003 4.007.502 5.837c.272.997 1.078 1.785 2.093 2.057 1.835.561 9.405.561 9.405.561s7.57 0 9.405-.561c1.015-.272 1.821-1.06 2.093-2.057.499-1.83.502-5.837.502-5.837s-.003-4.007-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
+              </a>
+              <a
+                href="mailto:ksrcoconuts@gmail.com"
+                aria-label="Email KSR Coconuts"
+                title="Email Support"
+                className="w-9 h-9 rounded-xl bg-neutral-900 border border-white/10 hover:border-primary/60 hover:text-primary-light flex items-center justify-center transition-all"
+              >
+                <Mail className="w-4 h-4" />
+              </a>
+            </div>
           </div>
 
           {/* Col 2: Navigation Links (Spans 2 cols) */}
@@ -85,28 +149,28 @@ export const Footer: React.FC = () => {
             <h4 className="text-white text-xs font-bold uppercase tracking-widest font-poppins mb-6">
               {t.footer.quickLinks}
             </h4>
-            <ul className="space-y-3.5 text-xs">
+            <ul className="space-y-3 text-xs">
               {navLinks.map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} className="hover:text-primary transition-colors">
+                  <Link href={link.href} className="hover:text-primary transition-colors">
                     {link.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Col 3: Products range (Spans 2 cols) */}
+          {/* Col 3: Legal & Policies (Spans 2 cols) */}
           <div className="lg:col-span-2 text-left">
             <h4 className="text-white text-xs font-bold uppercase tracking-widest font-poppins mb-6">
-              {t.footer.productsTitle}
+              Legal & Policies
             </h4>
-            <ul className="space-y-3.5 text-xs">
-              {productRanges.map((title, idx) => (
-                <li key={idx}>
-                  <a href="#products" className="hover:text-primary transition-colors">
-                    {title}
-                  </a>
+            <ul className="space-y-3 text-xs">
+              {legalLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="hover:text-primary transition-colors">
+                    {link.name}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -140,6 +204,32 @@ export const Footer: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Google Play Store Availability Badge */}
+            <a
+              href="https://play.google.com/store"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3.5 bg-neutral-900/90 hover:bg-neutral-900 border border-white/10 hover:border-emerald-500/40 px-4 py-3 rounded-2xl transition-all group"
+            >
+              <svg className="w-7 h-7 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                <path d="M3.609 1.814L13.792 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.335V3.149c0-.517.224-.998.609-1.335z" fill="#32BBFF" />
+                <path d="M17.207 8.585L13.792 12l3.415 3.415 3.854-2.189c.73-.414.73-1.438 0-1.852l-3.854-2.189z" fill="#FFCE00" />
+                <path d="M3.609 22.186L13.792 12l3.415 3.415-11.98 6.803a1.73 1.73 0 0 1-1.618-.032z" fill="#F14336" />
+                <path d="M3.609 1.814a1.73 1.73 0 0 1 1.618-.032l11.98 6.803L13.792 12 3.609 1.814z" fill="#00F076" />
+              </svg>
+              <div className="leading-tight">
+                <div className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">
+                  Available on
+                </div>
+                <div className="text-sm font-bold text-white group-hover:text-emerald-400 transition-colors">
+                  Google Play
+                </div>
+                <div className="text-[10px] text-neutral-500">
+                  KSR Coconuts Official Android App
+                </div>
+              </div>
+            </a>
 
             {/* QR Code and verified program */}
             <div className="flex items-center gap-4 bg-white/5 p-4 rounded-2xl border border-white/5">
@@ -207,6 +297,22 @@ export const Footer: React.FC = () => {
                 <path d="M8.2 0.2H10.1L8.1 7.2C7.8 8.1 7.4 8.7 6.9 9.1C6.4 9.5 5.8 9.7 4.9 9.7H2.8L3.7 6.7H5.2C5.6 6.7 5.9 6.6 6.1 6.3C6.3 6.0 6.4 5.6 6.5 5.1L8.2 0.2ZM14.1 0.2C14.7 0.2 15.2 0.3 15.6 0.6C16.0 0.9 16.2 1.2 16.3 1.7C16.4 2.1 16.3 2.6 16.1 3.1C15.8 4.0 15.4 4.7 14.8 5.3C14.2 5.9 13.5 6.2 12.7 6.2H10.7L9.3 11H7.2L10.7 0.2H14.1ZM13.4 3.7C13.6 3.7 13.8 3.6 13.9 3.5C14.0 3.3 14.1 3.1 14.2 2.8C14.3 2.5 14.2 2.3 14.1 2.1C14.0 2.0 13.8 1.9 13.5 1.9H12.3L11.8 3.7H13.4ZM18.2 0.2H20.3L17.2 11H15.1L18.2 0.2Z" />
               </svg>
             </div>
+          </div>
+        </div>
+
+        {/* Agency Credit & Official Branding Bar */}
+        <div className="mt-6 pt-5 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-neutral-500">
+          <div className="text-center sm:text-left">
+            <span className="text-neutral-400 font-semibold">KSR Coconuts™</span> — Official Brand Website & Mobile App Developed by{' '}
+            <span className="font-bold text-white">Purly</span>
+            <span className="font-bold text-red-500">Edit</span>{' '}
+            <span className="text-neutral-400 font-semibold">Agency</span>
+          </div>
+          <div className="flex items-center gap-2 text-center sm:text-right">
+            <span>Designed by</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-neutral-900 border border-white/10 text-neutral-300 font-bold tracking-wide">
+              Purly<span className="text-red-500">Edit</span> Agency • K. Durga Manikanta
+            </span>
           </div>
         </div>
 

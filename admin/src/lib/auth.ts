@@ -1,57 +1,43 @@
-import { SignJWT, jwtVerify } from 'jose';
-import bcrypt from 'bcryptjs';
+import { jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 
 export const ADMIN_COOKIE_NAME = 'ksr_admin_session';
 
+export type AdminRole = 'admin' | 'manager' | 'viewer';
+
 export interface AdminSessionPayload {
   email: string;
-  role: 'admin';
+  role: AdminRole;
   iat?: number;
   exp?: number;
 }
 
 function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || 'ksr-coconuts-dev-secret-change-in-prod';
+  const secret = process.env.JWT_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET environment variable must be set in production.');
+    }
+    return new TextEncoder().encode('ksr-coconuts-local-dev-only-secret');
+  }
   return new TextEncoder().encode(secret);
 }
 
-export async function verifyAdminCredentials(email: string, password: string): Promise<boolean> {
-  const expectedEmail = (process.env.ADMIN_EMAIL || 'admin@ksrcoconuts.com').trim().toLowerCase();
-  if (email.trim().toLowerCase() !== expectedEmail) {
-    return false;
-  }
-
-  const hash = process.env.ADMIN_PASSWORD_HASH;
-  if (hash) {
-    return bcrypt.compare(password, hash);
-  }
-
-  const plain = process.env.ADMIN_PASSWORD;
-  if (plain) {
-    return password === plain;
-  }
-
-  return false;
-}
-
-export async function signAdminToken(email: string): Promise<string> {
-  return new SignJWT({ email, role: 'admin' })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('7d')
-    .sign(getJwtSecret());
-}
+const VALID_ROLES = new Set<AdminRole>(['admin', 'manager', 'viewer']);
 
 export async function verifyAdminToken(token: string): Promise<AdminSessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecret());
-    if (payload.role !== 'admin' || typeof payload.email !== 'string') {
+    if (
+      typeof payload.email !== 'string' ||
+      typeof payload.role !== 'string' ||
+      !VALID_ROLES.has(payload.role as AdminRole)
+    ) {
       return null;
     }
     return {
       email: payload.email,
-      role: 'admin',
+      role: payload.role as AdminRole,
       iat: payload.iat,
       exp: payload.exp,
     };

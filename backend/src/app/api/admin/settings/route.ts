@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminAndDb } from '@/lib/admin-api';
 import { SiteSettings } from '@/models/SiteSettings';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/seed-defaults';
+import { notifyResourceChanged, recordAuditLog } from '@/lib/site-sync';
 
 export async function GET() {
   const auth = await requireAdminAndDb();
@@ -46,10 +47,23 @@ export async function PUT(req: NextRequest) {
           whatsapp: body.whatsapp,
           upi: body.upi,
           maintenanceBanner: body.maintenanceBanner,
+          ...(body.homepageSections ? { homepageSections: body.homepageSections } : {}),
+          ...(body.aboutUs ? { aboutUs: body.aboutUs } : {}),
+          ...(body.contactInfo ? { contactInfo: body.contactInfo } : {}),
+          ...(body.legalPages ? { legalPages: body.legalPages } : {}),
         },
       },
       { new: true, upsert: true, runValidators: true }
     );
+    notifyResourceChanged('settings', 'update');
+    recordAuditLog({
+      actorEmail: auth.session.email,
+      actorRole: auth.session.role,
+      action: 'settings_update',
+      resource: 'settings',
+      resourceId: 'default',
+      summary: 'Updated site settings',
+    });
     return NextResponse.json({ settings: updated });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to update settings';

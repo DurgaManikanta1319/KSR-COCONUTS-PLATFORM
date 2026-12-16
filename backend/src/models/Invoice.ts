@@ -117,5 +117,9 @@ const InvoiceSchema = new Schema<IInvoice>(
   { timestamps: true }
 );
 
+InvoiceSchema.index({ status: 1, createdAt: -1 });
+InvoiceSchema.index({ createdAt: -1 });
+InvoiceSchema.index({ 'customer.phone': 1 });
+
 export const Invoice: Model<IInvoice> =
   mongoose.models.Invoice || mongoose.model<IInvoice>('Invoice', InvoiceSchema);

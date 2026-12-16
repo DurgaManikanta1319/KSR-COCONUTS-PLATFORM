@@ -50,12 +50,11 @@ export default function AdminAnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadAnalytics = useCallback(async (selectedDays: number) => {
-    setLoading(true);
-    setError('');
+  const loadAnalytics = useCallback(async (selectedDays: number, signal?: AbortSignal) => {
     try {
       const res = await fetch(`/api/admin/analytics?days=${selectedDays}`, {
         cache: 'no-store',
+        signal,
       });
       const json = await res.json();
       if (!res.ok) {
@@ -63,7 +62,9 @@ export default function AdminAnalyticsPage() {
         return;
       }
       setData(json);
-    } catch {
+      setError('');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError('Failed to connect to analytics API.');
     } finally {
       setLoading(false);
@@ -71,7 +72,9 @@ export default function AdminAnalyticsPage() {
   }, []);
 
   useEffect(() => {
-    loadAnalytics(days);
+    const controller = new AbortController();
+    void Promise.resolve().then(() => loadAnalytics(days, controller.signal));
+    return () => controller.abort();
   }, [days, loadAnalytics]);
 
   const gaId =

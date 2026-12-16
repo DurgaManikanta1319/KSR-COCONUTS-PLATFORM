@@ -23,5 +23,7 @@ const FAQSchema = new Schema<IFAQ>(
   { timestamps: true }
 );
 
+FAQSchema.index({ isActive: 1, sortOrder: 1, createdAt: 1 });
+
 export const FAQ: Model<IFAQ> =
   mongoose.models.FAQ || mongoose.model<IFAQ>('FAQ', FAQSchema);

@@ -7,7 +7,6 @@ interface MongooseCache {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var _mongooseCache: MongooseCache | undefined;
 }
 
@@ -39,6 +38,10 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
     }
     cached.promise = mongoose.connect(uri, {
       bufferCommands: false,
+      maxPoolSize: 10,
+      minPoolSize: 2,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 20000,
     });
   }
 

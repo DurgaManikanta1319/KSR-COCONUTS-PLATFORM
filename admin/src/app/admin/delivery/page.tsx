@@ -10,6 +10,8 @@ interface ZoneDoc {
   distance: string;
   baseFee: number;
   freeQty: number;
+  minOrderValue?: number;
+  pinCodes?: string[];
   timeRange: string;
   truckTime: string;
   isActive: boolean;
@@ -23,6 +25,8 @@ const EMPTY_ZONE = {
   distance: 'approx. 10 km',
   baseFee: 50,
   freeQty: 100,
+  minOrderValue: 0,
+  pinCodesText: '',
   timeRange: '1-2 Hours',
   truckTime: '1-3 Hours',
   isActive: true,
@@ -38,15 +42,15 @@ export default function AdminDeliveryPage() {
   const [form, setForm] = useState(EMPTY_ZONE);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch('/api/admin/delivery');
+      const res = await fetch('/api/admin/delivery', { signal });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load zones');
       setZones(data.items || []);
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     } finally {
       setLoading(false);
@@ -54,7 +58,9 @@ export default function AdminDeliveryPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => load(controller.signal));
+    return () => controller.abort();
   }, [load]);
 
   const openCreate = () => {
@@ -72,6 +78,8 @@ export default function AdminDeliveryPage() {
       distance: zone.distance,
       baseFee: zone.baseFee,
       freeQty: zone.freeQty,
+      minOrderValue: zone.minOrderValue ?? 0,
+      pinCodesText: (zone.pinCodes || []).join(', '),
       timeRange: zone.timeRange,
       truckTime: zone.truckTime,
       isActive: zone.isActive,
@@ -84,12 +92,18 @@ export default function AdminDeliveryPage() {
     e.preventDefault();
     setSaving(true);
     setError('');
+    const pinCodes = form.pinCodesText
+      .split(/[,\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     const payload = {
       key: form.key.trim(),
       name: { en: form.nameEn.trim(), te: form.nameTe.trim() },
       distance: form.distance.trim(),
       baseFee: Number(form.baseFee),
       freeQty: Number(form.freeQty),
+      minOrderValue: Number(form.minOrderValue),
+      pinCodes,
       timeRange: form.timeRange.trim(),
       truckTime: form.truckTime.trim(),
       isActive: form.isActive,
@@ -243,6 +257,28 @@ export default function AdminDeliveryPage() {
                 required
                 value={form.truckTime}
                 onChange={(e) => setForm({ ...form, truckTime: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-neutral-400 mb-1">Minimum Order Value (₹)</label>
+              <input
+                type="number"
+                min={0}
+                value={form.minOrderValue}
+                onChange={(e) => setForm({ ...form, minOrderValue: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-neutral-400 mb-1">Available PIN Codes (comma separated)</label>
+              <input
+                value={form.pinCodesText}
+                onChange={(e) => setForm({ ...form, pinCodesText: e.target.value })}
+                placeholder="533238, 533236, 533101"
                 className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
               />
             </div>

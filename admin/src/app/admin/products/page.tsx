@@ -3,15 +3,28 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
 
+interface ProductVariantDoc {
+  label: string;
+  weight: string;
+  retailPrice: number;
+  wholesalePrice: number;
+  stockQty: number;
+}
+
 interface ProductDoc {
   _id: string;
   slug: string;
   title: { en: string; te: string };
   desc: { en: string; te: string };
+  category?: string;
   price: string;
   rating: number;
   stock: boolean;
+  stockQty?: number;
+  isFeatured?: boolean;
   image: string;
+  images?: string[];
+  variants?: ProductVariantDoc[];
   color: string;
   badge: string;
   sortOrder: number;
@@ -23,10 +36,15 @@ const EMPTY_FORM = {
   titleTe: '',
   descEn: '',
   descTe: '',
+  category: 'Coconuts',
   price: '₹35 / piece',
   rating: 4.9,
   stock: true,
+  stockQty: 100,
+  isFeatured: false,
   image: '/products/tender/tender.jpg',
+  imagesText: '',
+  variantsText: '',
   color: 'from-emerald-500/10 to-teal-500/10',
   badge: 'BEST SELLER',
   sortOrder: 0,
@@ -41,15 +59,15 @@ export default function AdminProductsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch('/api/admin/products');
+      const res = await fetch('/api/admin/products', { signal });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load products');
       setItems(data.items || []);
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     } finally {
       setLoading(false);
@@ -57,7 +75,9 @@ export default function AdminProductsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => load(controller.signal));
+    return () => controller.abort();
   }, [load]);
 
   const openCreate = () => {
@@ -74,10 +94,17 @@ export default function AdminProductsPage() {
       titleTe: item.title.te || '',
       descEn: item.desc.en,
       descTe: item.desc.te || '',
+      category: item.category || 'Coconuts',
       price: item.price,
       rating: item.rating,
       stock: item.stock,
+      stockQty: item.stockQty ?? 100,
+      isFeatured: Boolean(item.isFeatured),
       image: item.image,
+      imagesText: (item.images || []).join(', '),
+      variantsText: (item.variants || [])
+        .map((v) => `${v.label} | ${v.weight} | ${v.retailPrice} | ${v.wholesalePrice} | ${v.stockQty}`)
+        .join('\n'),
       color: item.color,
       badge: item.badge,
       sortOrder: item.sortOrder,
@@ -89,14 +116,41 @@ export default function AdminProductsPage() {
     e.preventDefault();
     setSaving(true);
     setError('');
+    const images = form.imagesText
+      .split(/[,\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const variants = form.variantsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [label = '', weight = '', rp = '0', wp = '0', sq = '0'] = line
+          .split('|')
+          .map((p) => p.trim());
+        return {
+          label,
+          weight,
+          retailPrice: Number(rp) || 0,
+          wholesalePrice: Number(wp) || 0,
+          stockQty: Number(sq) || 0,
+        };
+      })
+      .filter((v) => v.label.length > 0);
+
     const payload = {
       slug: form.slug.trim(),
       title: { en: form.titleEn.trim(), te: form.titleTe.trim() },
       desc: { en: form.descEn.trim(), te: form.descTe.trim() },
+      category: form.category.trim() || 'Coconuts',
       price: form.price.trim(),
       rating: Number(form.rating),
       stock: form.stock,
+      stockQty: Number(form.stockQty),
+      isFeatured: form.isFeatured,
       image: form.image.trim(),
+      images,
+      variants,
       color: form.color.trim(),
       badge: form.badge.trim(),
       sortOrder: Number(form.sortOrder),
@@ -113,7 +167,15 @@ export default function AdminProductsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Save failed');
       setShowForm(false);
-      await load();
+      if (data.item) {
+        setItems((prev) =>
+          editingId
+            ? prev.map((p) => (p._id === editingId ? data.item : p))
+            : [...prev, data.item]
+        );
+      } else {
+        await load();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
     } finally {
@@ -122,15 +184,21 @@ export default function AdminProductsPage() {
   };
 
   const toggleStock = async (item: ProductDoc) => {
+    const nextStock = !item.stock;
+    setItems((prev) => prev.map((p) => (p._id === item._id ? { ...p, stock: nextStock } : p)));
     try {
-      await fetch(`/api/admin/products/${item._id}`, {
+      const res = await fetch(`/api/admin/products/${item._id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stock: !item.stock }),
+        body: JSON.stringify({ stock: nextStock }),
       });
-      await load();
-    } catch {
-      setError('Failed to update stock');
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to update stock');
+      }
+    } catch (err) {
+      setItems((prev) => prev.map((p) => (p._id === item._id ? { ...p, stock: item.stock } : p)));
+      setError(err instanceof Error ? err.message : 'Failed to update stock');
     }
   };
 
@@ -139,7 +207,7 @@ export default function AdminProductsPage() {
     try {
       const res = await fetch(`/api/admin/products/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Delete failed');
-      await load();
+      setItems((prev) => prev.filter((p) => p._id !== id));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed');
     }
@@ -215,6 +283,58 @@ export default function AdminProductsPage() {
                 onChange={(e) => setForm({ ...form, badge: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
                 placeholder="BEST SELLER"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <div>
+              <label className="block text-xs text-neutral-400 mb-1">Category</label>
+              <input
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+                placeholder="Coconuts / Oils / Copra"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-neutral-400 mb-1">Stock Quantity</label>
+              <input
+                type="number"
+                min={0}
+                value={form.stockQty}
+                onChange={(e) => setForm({ ...form, stockQty: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+              />
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-amber-300 pt-4 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.isFeatured}
+                onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+              />
+              Featured Product (highlight on storefront)
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-neutral-400 mb-1">Additional Image URLs (comma separated)</label>
+              <input
+                value={form.imagesText}
+                onChange={(e) => setForm({ ...form, imagesText: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+                placeholder="/products/tender/2.jpg, https://res.cloudinary.com/..."
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-neutral-400 mb-1">Variants (one per line: Label | Weight | Retail | Wholesale | Qty)</label>
+              <textarea
+                rows={2}
+                value={form.variantsText}
+                onChange={(e) => setForm({ ...form, variantsText: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-xs text-white"
+                placeholder="Small | 300ml | 30 | 25 | 50"
               />
             </div>
           </div>

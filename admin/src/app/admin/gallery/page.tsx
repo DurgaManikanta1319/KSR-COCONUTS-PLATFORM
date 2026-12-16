@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import Image from 'next/image';
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
 
 interface GalleryDoc {
@@ -35,15 +36,15 @@ export default function AdminGalleryPage() {
   const [form, setForm] = useState(EMPTY_GALLERY);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch('/api/admin/gallery');
+      const res = await fetch('/api/admin/gallery', { signal });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load gallery');
       setItems(data.items || []);
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     } finally {
       setLoading(false);
@@ -51,7 +52,9 @@ export default function AdminGalleryPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => load(controller.signal));
+    return () => controller.abort();
   }, [load]);
 
   const openCreate = () => {
@@ -101,7 +104,15 @@ export default function AdminGalleryPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Save failed');
       setShowForm(false);
-      await load();
+      if (data.item) {
+        setItems((prev) =>
+          editingId
+            ? prev.map((g) => (g._id === editingId ? data.item : g))
+            : [...prev, data.item]
+        );
+      } else {
+        await load();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
     } finally {
@@ -112,10 +123,11 @@ export default function AdminGalleryPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this gallery item?')) return;
     try {
-      await fetch(`/api/admin/gallery/${id}`, { method: 'DELETE' });
-      await load();
-    } catch {
-      setError('Delete failed');
+      const res = await fetch(`/api/admin/gallery/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Delete failed');
+      setItems((prev) => prev.filter((g) => g._id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Delete failed');
     }
   };
 
@@ -273,11 +285,15 @@ export default function AdminGalleryPage() {
               className="rounded-2xl overflow-hidden bg-[#0b1911] border border-emerald-500/15 flex flex-col"
             >
               <div className="h-44 bg-black/40 overflow-hidden relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={item.src}
                   alt={item.title.en}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  unoptimized={
+                    item.src.startsWith('http') && !item.src.includes('res.cloudinary.com')
+                  }
+                  className="object-cover"
                 />
                 <span className="absolute top-2.5 left-2.5 text-[10px] uppercase font-bold px-2.5 py-1 rounded-full bg-black/70 text-emerald-300 border border-emerald-500/30">
                   {item.category}

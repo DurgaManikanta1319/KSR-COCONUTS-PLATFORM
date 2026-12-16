@@ -38,7 +38,8 @@ const AnalyticsEventSchema = new Schema<IAnalyticsEvent>(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 
-AnalyticsEventSchema.index({ createdAt: -1 });
+AnalyticsEventSchema.index({ createdAt: -1, type: 1 });
+AnalyticsEventSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 180 });
 
 export const AnalyticsEvent: Model<IAnalyticsEvent> =
   mongoose.models.AnalyticsEvent ||

@@ -33,6 +33,32 @@ export interface ISiteSettings {
     messageTe: string;
     etaText: string;
   };
+  homepageSections?: {
+    showProducts: boolean;
+    showWholesale: boolean;
+    showDelivery: boolean;
+    showGallery: boolean;
+    showReviews: boolean;
+    showFaq: boolean;
+  };
+  aboutUs?: {
+    titleEn: string;
+    titleTe: string;
+    storyEn: string;
+    storyTe: string;
+  };
+  contactInfo?: {
+    phone: string;
+    email: string;
+    addressEn: string;
+    addressTe: string;
+    hours: string;
+  };
+  legalPages?: {
+    privacyPolicy: string;
+    termsOfService: string;
+    refundPolicy: string;
+  };
   updatedAt?: Date;
 }
 
@@ -82,6 +108,49 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       },
       etaText: { type: String, default: 'Back shortly' },
     },
+    homepageSections: {
+      showProducts: { type: Boolean, default: true },
+      showWholesale: { type: Boolean, default: true },
+      showDelivery: { type: Boolean, default: true },
+      showGallery: { type: Boolean, default: true },
+      showReviews: { type: Boolean, default: true },
+      showFaq: { type: Boolean, default: true },
+    },
+    aboutUs: {
+      titleEn: { type: String, default: 'From Ethakota Groves to Your Doorstep' },
+      titleTe: { type: String, default: 'ఈతకోట తోటల నుండి మీ ఇంటి వరకు' },
+      storyEn: {
+        type: String,
+        default:
+          'KSR Coconuts™ delivers farm-fresh tender coconuts, mature coconuts, copra, and cold-pressed coconut oil directly from East Godavari.',
+      },
+      storyTe: {
+        type: String,
+        default:
+          'KSR కోకోనట్స్™ తూర్పు గోదావరి నుండి తాజా కొబ్బరి బొండాలు, కొబ్బరికాయలు మరియు కొబ్బరి నూనెను నేరుగా అందిస్తుంది.',
+      },
+    },
+    contactInfo: {
+      phone: { type: String, default: '+91 9989152333' },
+      email: { type: String, default: 'ksrcoconuts@gmail.com' },
+      addressEn: { type: String, default: 'Ethakota, East Godavari, Andhra Pradesh - 533238' },
+      addressTe: { type: String, default: 'ఈతకోట, తూర్పు గోదావరి, ఆంధ్రప్రదేశ్ - 533238' },
+      hours: { type: String, default: '6:00 AM – 8:00 PM (Daily)' },
+    },
+    legalPages: {
+      privacyPolicy: {
+        type: String,
+        default: 'We collect only the contact and delivery details needed to fulfill your coconut orders and inquiries.',
+      },
+      termsOfService: {
+        type: String,
+        default: 'Fresh agricultural produce is inspected upon dispatch and delivery. Bulk orders are subject to East Godavari jurisdiction.',
+      },
+      refundPolicy: {
+        type: String,
+        default: 'Damaged or spoiled produce reported within 6 hours of delivery is eligible for replacement or full refund.',
+      },
+    },
   },
   { timestamps: true }
 );
@@ -89,7 +158,8 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
 if (
   mongoose.models.SiteSettings &&
   (!mongoose.models.SiteSettings.schema.path('maintenanceBanner.enabled') ||
-    !mongoose.models.SiteSettings.schema.path('upi.upiId'))
+    !mongoose.models.SiteSettings.schema.path('upi.upiId') ||
+    !mongoose.models.SiteSettings.schema.path('legalPages.privacyPolicy'))
 ) {
   delete mongoose.models.SiteSettings;
 }

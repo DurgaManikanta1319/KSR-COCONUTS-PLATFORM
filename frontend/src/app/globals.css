@@ -9,6 +9,10 @@
   --primary-dark: #1B5E20;
   --primary-light: #4CAF50;
   --accent: #43A047;
+  --cream: #F5F0E6;
+  --cream-soft: #FAF6EE;
+  --gold: #C89B3C;
+  --gold-light: #E5C16C;
   --white: #FFFFFF;
   --dark: #111111;
   
@@ -25,6 +29,10 @@
   --primary-dark: #050E07;
   --primary-light: #81C784;
   --accent: #81C784;
+  --cream: #132619;
+  --cream-soft: #0E1D13;
+  --gold: #D4AF37;
+  --gold-light: #E5C16C;
   --white: #0F1F14;
   --dark: #FFFFFF;
   
@@ -37,6 +45,10 @@
   --color-primary-dark: var(--primary-dark);
   --color-primary-light: var(--primary-light);
   --color-accent: var(--accent);
+  --color-cream: var(--cream);
+  --color-cream-soft: var(--cream-soft);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
   --color-bg-base: var(--background);
   --color-text-base: var(--foreground);
   --color-text-secondary: var(--secondary);

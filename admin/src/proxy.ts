@@ -1,18 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ADMIN_COOKIE_NAME } from '@/lib/auth';
+import { ADMIN_COOKIE_NAME, verifyAdminToken } from '@/lib/auth';
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
 
   if (pathname.startsWith('/admin')) {
     if (pathname === '/admin/login') {
+      if (token && (await verifyAdminToken(token))) {
+        return NextResponse.redirect(new URL('/admin', request.url));
+      }
       return NextResponse.next();
     }
-    if (!token) {
+    const session = token ? await verifyAdminToken(token) : null;
+    if (!session) {
       const loginUrl = new URL('/admin/login', request.url);
       loginUrl.searchParams.set('next', pathname);
-      return NextResponse.redirect(loginUrl);
+      const res = NextResponse.redirect(loginUrl);
+      if (token) {
+        res.cookies.delete(ADMIN_COOKIE_NAME);
+      }
+      return res;
     }
   }
 

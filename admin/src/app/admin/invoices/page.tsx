@@ -105,14 +105,12 @@ export default function AdminInvoicesPage() {
   const [draft, setDraft] = useState<IInvoice>(() => makeEmptyInvoice(1));
   const [saving, setSaving] = useState(false);
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const loadAll = useCallback(async (signal?: AbortSignal) => {
     try {
       const [invRes, prodRes, zoneRes] = await Promise.all([
-        fetch('/api/admin/invoices'),
-        fetch('/api/admin/products'),
-        fetch('/api/admin/delivery'),
+        fetch('/api/admin/invoices', { signal }),
+        fetch('/api/admin/products', { signal }),
+        fetch('/api/admin/delivery', { signal }),
       ]);
       const [invData, prodData, zoneData] = await Promise.all([
         invRes.json(),
@@ -123,7 +121,9 @@ export default function AdminInvoicesPage() {
       setInvoices(invData.items || []);
       setProducts(prodData.items || []);
       setZones(zoneData.items || []);
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     } finally {
       setLoading(false);
@@ -131,7 +131,9 @@ export default function AdminInvoicesPage() {
   }, []);
 
   useEffect(() => {
-    loadAll();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => loadAll(controller.signal));
+    return () => controller.abort();
   }, [loadAll]);
 
   const computedInvoice = useMemo<IInvoice>(() => {

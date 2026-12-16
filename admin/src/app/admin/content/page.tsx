@@ -25,6 +25,32 @@ interface SiteSettingsState {
     messageTe: string;
     etaText: string;
   };
+  homepageSections: {
+    showProducts: boolean;
+    showWholesale: boolean;
+    showDelivery: boolean;
+    showGallery: boolean;
+    showReviews: boolean;
+    showFaq: boolean;
+  };
+  aboutUs: {
+    titleEn: string;
+    titleTe: string;
+    storyEn: string;
+    storyTe: string;
+  };
+  contactInfo: {
+    phone: string;
+    email: string;
+    addressEn: string;
+    addressTe: string;
+    hours: string;
+  };
+  legalPages: {
+    privacyPolicy: string;
+    termsOfService: string;
+    refundPolicy: string;
+  };
 }
 
 interface ReviewDoc {
@@ -78,6 +104,36 @@ function normalizeSettings(raw: Partial<SiteSettingsState>): SiteSettingsState {
       ...DEFAULT_MAINTENANCE_BANNER,
       ...(raw.maintenanceBanner || {}),
     },
+    homepageSections: {
+      showProducts: true,
+      showWholesale: true,
+      showDelivery: true,
+      showGallery: true,
+      showReviews: true,
+      showFaq: true,
+      ...(raw.homepageSections || {}),
+    },
+    aboutUs: {
+      titleEn: 'From Ethakota Groves to Your Doorstep',
+      titleTe: 'ఈతకోట తోటల నుండి మీ ఇంటి వరకు',
+      storyEn: '',
+      storyTe: '',
+      ...(raw.aboutUs || {}),
+    },
+    contactInfo: {
+      phone: '+91 9989152333',
+      email: 'ksrcoconuts@gmail.com',
+      addressEn: 'Ethakota, East Godavari, AP - 533238',
+      addressTe: '',
+      hours: '6:00 AM – 8:00 PM (Daily)',
+      ...(raw.contactInfo || {}),
+    },
+    legalPages: {
+      privacyPolicy: '',
+      termsOfService: '',
+      refundPolicy: '',
+      ...(raw.legalPages || {}),
+    },
   };
 }
 
@@ -105,26 +161,29 @@ export default function AdminContentPage() {
     aTe: '',
   });
 
-  const loadAll = useCallback(async () => {
-    setError('');
+  const loadAll = useCallback(async (signal?: AbortSignal) => {
     try {
       const [sRes, rRes, fRes] = await Promise.all([
-        fetch('/api/admin/settings'),
-        fetch('/api/admin/reviews'),
-        fetch('/api/admin/faqs'),
+        fetch('/api/admin/settings', { signal }),
+        fetch('/api/admin/reviews', { signal }),
+        fetch('/api/admin/faqs', { signal }),
       ]);
       const [sData, rData, fData] = await Promise.all([sRes.json(), rRes.json(), fRes.json()]);
       if (!sRes.ok) throw new Error(sData.error || 'Failed to load settings');
       setSettings(normalizeSettings(sData.settings || {}));
       setReviews(rData.items || []);
       setFaqs(fData.items || []);
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     }
   }, []);
 
   useEffect(() => {
-    loadAll();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => loadAll(controller.signal));
+    return () => controller.abort();
   }, [loadAll]);
 
   const saveSettings = async (e: React.FormEvent) => {
@@ -424,6 +483,57 @@ export default function AdminContentPage() {
                 }
                 className="w-full max-w-md px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
               />
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-4">
+            <h2 className="text-base font-semibold text-white">Homepage Sections Visibility</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-neutral-200">
+              {([
+                ['showProducts', 'Products'],
+                ['showWholesale', 'Wholesale'],
+                ['showDelivery', 'Delivery Zones'],
+                ['showGallery', 'Gallery'],
+                ['showReviews', 'Reviews'],
+                ['showFaq', 'FAQs'],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.homepageSections[key]}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        homepageSections: { ...settings.homepageSections, [key]: e.target.checked },
+                      })
+                    }
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-4">
+            <h2 className="text-base font-semibold text-white">About Us &amp; Contact Information</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input value={settings.aboutUs.titleEn} onChange={(e) => setSettings({ ...settings, aboutUs: { ...settings.aboutUs, titleEn: e.target.value } })} placeholder="About Title (EN)" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <input value={settings.aboutUs.titleTe} onChange={(e) => setSettings({ ...settings, aboutUs: { ...settings.aboutUs, titleTe: e.target.value } })} placeholder="About Title (TE)" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <textarea rows={2} value={settings.aboutUs.storyEn} onChange={(e) => setSettings({ ...settings, aboutUs: { ...settings.aboutUs, storyEn: e.target.value } })} placeholder="About Story (EN)" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <textarea rows={2} value={settings.aboutUs.storyTe} onChange={(e) => setSettings({ ...settings, aboutUs: { ...settings.aboutUs, storyTe: e.target.value } })} placeholder="About Story (TE)" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <input value={settings.contactInfo.phone} onChange={(e) => setSettings({ ...settings, contactInfo: { ...settings.contactInfo, phone: e.target.value } })} placeholder="Contact Phone" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <input value={settings.contactInfo.email} onChange={(e) => setSettings({ ...settings, contactInfo: { ...settings.contactInfo, email: e.target.value } })} placeholder="Contact Email" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <input value={settings.contactInfo.addressEn} onChange={(e) => setSettings({ ...settings, contactInfo: { ...settings.contactInfo, addressEn: e.target.value } })} placeholder="Address (EN)" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <input value={settings.contactInfo.hours} onChange={(e) => setSettings({ ...settings, contactInfo: { ...settings.contactInfo, hours: e.target.value } })} placeholder="Business Hours" className="px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-4">
+            <h2 className="text-base font-semibold text-white">Legal Pages (Privacy Policy, Terms &amp; Refund)</h2>
+            <div className="space-y-3">
+              <textarea rows={3} value={settings.legalPages.privacyPolicy} onChange={(e) => setSettings({ ...settings, legalPages: { ...settings.legalPages, privacyPolicy: e.target.value } })} placeholder="Privacy Policy" className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <textarea rows={3} value={settings.legalPages.termsOfService} onChange={(e) => setSettings({ ...settings, legalPages: { ...settings.legalPages, termsOfService: e.target.value } })} placeholder="Terms of Service" className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
+              <textarea rows={3} value={settings.legalPages.refundPolicy} onChange={(e) => setSettings({ ...settings, legalPages: { ...settings.legalPages, refundPolicy: e.target.value } })} placeholder="Refund Policy" className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
             </div>
           </div>
 

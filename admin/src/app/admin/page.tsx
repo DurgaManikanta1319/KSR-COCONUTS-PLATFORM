@@ -5,14 +5,20 @@ import Link from 'next/link';
 import {
   Package,
   Truck,
-  Image as ImageIcon,
   MessageSquare,
-  Database,
   Sparkles,
   AlertTriangle,
   CheckCircle2,
   ArrowRight,
+  QrCode,
+  IndianRupee,
+  ShoppingBag,
+  Users,
+  Activity,
+  Download,
+  Boxes,
 } from 'lucide-react';
+import { apiFetch } from '@/lib/api-client';
 
 interface Counts {
   products: number;
@@ -22,82 +28,102 @@ interface Counts {
   faqs: number;
   inquiries: number;
   newInquiries: number;
+  pendingPayments: number;
+  invoices: number;
+  totalCustomers: number;
+  pendingOrders: number;
+  completedOrders: number;
+  lowStockCount: number;
+}
+
+interface SalesOverview {
+  todayOrders: number;
+  todayRevenue: number;
+  totalRevenue: number;
+}
+
+interface LowStockItem {
+  _id: string;
+  slug: string;
+  title: { en: string };
+  stockQty: number;
+  lowStockThreshold: number;
+}
+
+interface ActivityItem {
+  _id: string;
+  actorEmail: string;
+  action: string;
+  resource: string;
+  summary: string;
+  createdAt: string;
+}
+
+interface OverviewResponse {
+  mongoConfigured: boolean;
+  counts: Counts | null;
+  salesOverview: SalesOverview | null;
+  lowStockProducts: LowStockItem[];
+  recentActivities: ActivityItem[];
 }
 
 export default function AdminOverviewPage() {
-  const [counts, setCounts] = useState<Counts | null>(null);
-  const [mongoConfigured, setMongoConfigured] = useState<boolean>(true);
+  const [data, setData] = useState<OverviewResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [seeding, setSeeding] = useState(false);
   const [seedMessage, setSeedMessage] = useState('');
 
-  const loadOverview = useCallback(async () => {
-    setError('');
+  const fetchOverview = useCallback(async (signal?: AbortSignal) => {
     try {
-      const meRes = await fetch('/api/admin/auth/me');
-      const meData = await meRes.json();
-      setMongoConfigured(Boolean(meData.mongoConfigured));
-      if (!meData.mongoConfigured) return;
-
-      const [p, d, g, r, f, i] = await Promise.all([
-        fetch('/api/admin/products').then((res) => res.json()),
-        fetch('/api/admin/delivery').then((res) => res.json()),
-        fetch('/api/admin/gallery').then((res) => res.json()),
-        fetch('/api/admin/reviews').then((res) => res.json()),
-        fetch('/api/admin/faqs').then((res) => res.json()),
-        fetch('/api/admin/inquiries').then((res) => res.json()),
-      ]);
-
-      if (p.error) {
-        setError(p.error);
-        return;
-      }
-
-      const inqList = i.items || [];
-      setCounts({
-        products: (p.items || []).length,
-        delivery: (d.items || []).length,
-        gallery: (g.items || []).length,
-        reviews: (r.items || []).length,
-        faqs: (f.items || []).length,
-        inquiries: inqList.length,
-        newInquiries: inqList.filter((item: { status: string }) => item.status === 'new').length,
-      });
-    } catch {
-      setError('Failed to load dashboard data.');
+      const res = await apiFetch<OverviewResponse>('/api/admin/overview', { signal });
+      setData(res);
+      setError('');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setError(err instanceof Error ? err.message : 'Failed to load dashboard data.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadOverview();
-  }, [loadOverview]);
+    const controller = new AbortController();
+    void Promise.resolve().then(() => fetchOverview(controller.signal));
+
+    const onSync = () => void fetchOverview();
+    window.addEventListener('ksr:sync', onSync);
+    return () => {
+      controller.abort();
+      window.removeEventListener('ksr:sync', onSync);
+    };
+  }, [fetchOverview]);
 
   const handleSeed = async () => {
     setSeeding(true);
     setSeedMessage('');
     setError('');
     try {
-      const res = await fetch('/api/admin/seed', { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Seed failed');
-        return;
-      }
-      const entries = Object.entries(data.seeded || {});
+      const res = await apiFetch<{ seeded?: Record<string, number> }>('/api/admin/seed', {
+        method: 'POST',
+      });
+      const entries = Object.entries(res.seeded || {});
       if (entries.length === 0) {
         setSeedMessage('All collections already contain data.');
       } else {
-        setSeedMessage(
-          `Seeded: ${entries.map(([k, v]) => `${k} (${v})`).join(', ')}`
-        );
+        setSeedMessage(`Seeded: ${entries.map(([k, v]) => `${k} (${v})`).join(', ')}`);
       }
-      await loadOverview();
-    } catch {
-      setError('Failed to seed database.');
+      await fetchOverview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to seed database.');
     } finally {
       setSeeding(false);
     }
   };
+
+  const mongoConfigured = data?.mongoConfigured ?? true;
+  const counts = data?.counts;
+  const sales = data?.salesOverview;
 
   return (
     <div className="space-y-6">
@@ -105,18 +131,28 @@ export default function AdminOverviewPage() {
         <div>
           <h1 className="text-2xl font-bold text-white">Dashboard Overview</h1>
           <p className="text-sm text-neutral-400 mt-1">
-            Manage your KSR Coconuts storefront, pricing, delivery zones, and inquiries.
+            Live business metrics, inventory alerts, and recent operations across KSR Coconuts™.
           </p>
         </div>
 
-        <button
-          onClick={handleSeed}
-          disabled={seeding || !mongoConfigured}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>{seeding ? 'Seeding...' : 'Seed Initial Storefront Data'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href="/api/admin/backup"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0b1911] border border-emerald-500/25 hover:border-emerald-500/50 text-emerald-300 text-sm font-semibold transition-colors"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export Backup</span>
+          </a>
+
+          <button
+            onClick={handleSeed}
+            disabled={seeding || !mongoConfigured}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{seeding ? 'Seeding...' : 'Seed Storefront Data'}</span>
+          </button>
+        </div>
       </div>
 
       {!mongoConfigured && (
@@ -126,9 +162,7 @@ export default function AdminOverviewPage() {
             <div className="font-semibold">MongoDB is not configured yet</div>
             <p className="text-amber-200/80 mt-1">
               Add <code className="px-1.5 py-0.5 rounded bg-black/40">MONGODB_URI</code> to{' '}
-              <code className="px-1.5 py-0.5 rounded bg-black/40">.env.local</code> and restart
-              the server to enable database persistence. The public storefront continues to use
-              built-in defaults until then.
+              <code className="px-1.5 py-0.5 rounded bg-black/40">.env.local</code> to enable live persistence.
             </p>
           </div>
         </div>
@@ -147,32 +181,57 @@ export default function AdminOverviewPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Live Sales Overview */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/60 to-[#0b1911] border border-emerald-500/25">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-emerald-300/80">
+            <span>Today&apos;s Revenue</span>
+            <IndianRupee className="w-4 h-4 text-emerald-400" />
+          </div>
+          <div className="text-3xl font-extrabold text-white mt-2">
+            {loading && !sales ? '—' : `₹${(sales?.todayRevenue || 0).toLocaleString('en-IN')}`}
+          </div>
+          <div className="text-xs text-neutral-400 mt-1">
+            {sales?.todayOrders || 0} orders today
+          </div>
+        </div>
+
+        <div className="p-5 rounded-2xl bg-[#0b1911] border border-emerald-500/15">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            <span>Total Verified Revenue</span>
+            <IndianRupee className="w-4 h-4 text-emerald-400" />
+          </div>
+          <div className="text-3xl font-extrabold text-white mt-2">
+            {loading && !sales ? '—' : `₹${(sales?.totalRevenue || 0).toLocaleString('en-IN')}`}
+          </div>
+          <Link href="/admin/reports" className="text-xs text-emerald-400 mt-1 inline-block hover:underline">
+            View Finance Reports →
+          </Link>
+        </div>
+
+        <div className="p-5 rounded-2xl bg-[#0b1911] border border-emerald-500/15">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            <span>Orders (Pending / Done)</span>
+            <ShoppingBag className="w-4 h-4 text-emerald-400" />
+          </div>
+          <div className="text-3xl font-extrabold text-white mt-2">
+            {counts ? `${counts.pendingOrders} / ${counts.completedOrders}` : '—'}
+          </div>
+          <Link href="/admin/orders" className="text-xs text-emerald-400 mt-1 inline-block hover:underline">
+            Manage Orders →
+          </Link>
+        </div>
+      </div>
+
+      {/* Operational Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {[
-          {
-            label: 'Products',
-            value: counts?.products ?? '—',
-            href: '/admin/products',
-            icon: Package,
-          },
-          {
-            label: 'Delivery Zones',
-            value: counts?.delivery ?? '—',
-            href: '/admin/delivery',
-            icon: Truck,
-          },
-          {
-            label: 'Gallery Photos',
-            value: counts?.gallery ?? '—',
-            href: '/admin/gallery',
-            icon: ImageIcon,
-          },
-          {
-            label: 'New Inquiries',
-            value: counts ? `${counts.newInquiries} / ${counts.inquiries}` : '—',
-            href: '/admin/inquiries',
-            icon: MessageSquare,
-          },
+          { label: 'Products', value: counts?.products ?? '—', href: '/admin/products', icon: Package },
+          { label: 'Low Stock Alerts', value: counts?.lowStockCount ?? '—', href: '/admin/inventory', icon: Boxes },
+          { label: 'Total Customers', value: counts?.totalCustomers ?? '—', href: '/admin/customers', icon: Users },
+          { label: 'Pending UPI Orders', value: counts?.pendingPayments ?? '—', href: '/admin/payments', icon: QrCode },
+          { label: 'New Enquiries', value: counts ? `${counts.newInquiries} / ${counts.inquiries}` : '—', href: '/admin/inquiries', icon: MessageSquare },
+          { label: 'Delivery Zones', value: counts?.delivery ?? '—', href: '/admin/delivery', icon: Truck },
         ].map((card) => {
           const Icon = card.icon;
           return (
@@ -187,7 +246,13 @@ export default function AdminOverviewPage() {
                 </span>
                 <Icon className="w-4 h-4 text-emerald-400" />
               </div>
-              <div className="text-3xl font-bold text-white mt-3">{card.value}</div>
+              <div className="text-3xl font-bold text-white mt-3">
+                {loading && !counts ? (
+                  <span className="inline-block w-14 h-8 rounded-lg bg-white/5 animate-pulse" />
+                ) : (
+                  card.value
+                )}
+              </div>
               <div className="mt-3 text-xs text-emerald-400 flex items-center gap-1 group-hover:gap-2 transition-all">
                 <span>Manage</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -197,25 +262,68 @@ export default function AdminOverviewPage() {
         })}
       </div>
 
-      <div className="p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/15 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <Database className="w-5 h-5 text-emerald-400 mt-0.5" />
-          <div>
-            <h2 className="text-base font-semibold text-white">
-              Site Controls, Reviews &amp; FAQs
+      {/* Low Stock Alerts & Recent Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="p-5 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400" />
+              Low-Stock Alerts
             </h2>
-            <p className="text-sm text-neutral-400 mt-0.5">
-              Toggle Launch Countdown, edit the Announcement popup, update WhatsApp number, and
-              manage Reviews ({counts?.reviews ?? 0}) &amp; FAQs ({counts?.faqs ?? 0}).
-            </p>
+            <Link href="/admin/inventory" className="text-xs text-emerald-400 hover:underline">
+              Restock →
+            </Link>
           </div>
+          {!data?.lowStockProducts?.length ? (
+            <p className="text-xs text-neutral-400 py-4">All products are sufficiently stocked.</p>
+          ) : (
+            <div className="space-y-2">
+              {data.lowStockProducts.map((p) => (
+                <div
+                  key={p._id}
+                  className="flex items-center justify-between p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs"
+                >
+                  <span className="font-semibold text-white">{p.title?.en || p.slug}</span>
+                  <span className="text-amber-300 font-bold">
+                    {p.stockQty} left (min {p.lowStockThreshold})
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-        <Link
-          href="/admin/content"
-          className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-medium text-white border border-white/10 whitespace-nowrap text-center"
-        >
-          Open Site &amp; Content
-        </Link>
+
+        <div className="p-5 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-400" />
+              Recent Admin Activities
+            </h2>
+            <Link href="/admin/security" className="text-xs text-emerald-400 hover:underline">
+              Full Audit Log →
+            </Link>
+          </div>
+          {!data?.recentActivities?.length ? (
+            <p className="text-xs text-neutral-400 py-4">No recent activity recorded yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {data.recentActivities.map((act) => (
+                <div
+                  key={act._id}
+                  className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-black/25 border border-white/5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="text-neutral-200 truncate">{act.summary}</div>
+                    <div className="text-[11px] text-neutral-500">{act.actorEmail}</div>
+                  </div>
+                  <span className="text-[10px] text-neutral-500 whitespace-nowrap">
+                    {new Date(act.createdAt).toLocaleTimeString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

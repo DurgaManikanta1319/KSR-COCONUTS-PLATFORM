@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -106,6 +107,29 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     await refreshSiteData();
+    _startSyncTimer();
+  }
+
+  Timer? _syncTimer;
+
+  void _startSyncTimer() {
+    _syncTimer?.cancel();
+    _syncTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+      unawaited(syncIfStale());
+    });
+  }
+
+  Future<void> syncIfStale() async {
+    final remoteVersion = await api.fetchSyncVersion();
+    if (remoteVersion != null && remoteVersion != api.lastSyncVersion) {
+      await refreshSiteData();
+    }
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> refreshSiteData() async {

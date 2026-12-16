@@ -6,32 +6,34 @@ import { Trash2, PhoneCall } from 'lucide-react';
 interface InquiryDoc {
   _id: string;
   section: string;
+  type?: 'retail' | 'wholesale' | 'complaint' | 'support';
+  priority?: 'low' | 'medium' | 'high';
   productName: string;
   customerName: string;
   phone: string;
   email: string;
   quantity: string;
   message: string;
-  status: 'new' | 'contacted' | 'closed';
+  status: 'new' | 'contacted' | 'in_progress' | 'resolved' | 'closed';
   notes: string;
   createdAt: string;
 }
 
 export default function AdminInquiriesPage() {
   const [items, setItems] = useState<InquiryDoc[]>([]);
-  const [filter, setFilter] = useState<'all' | 'new' | 'contacted' | 'closed'>('all');
+  const [filter, setFilter] = useState<'all' | InquiryDoc['status']>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch('/api/admin/inquiries');
+      const res = await fetch('/api/admin/inquiries', { signal });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load inquiries');
       setItems(data.items || []);
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     } finally {
       setLoading(false);
@@ -39,22 +41,48 @@ export default function AdminInquiriesPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => load(controller.signal));
+
+    const onSync = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ resource?: string }>).detail;
+      if (!detail?.resource || detail.resource === 'inquiries') {
+        void load();
+      }
+    };
+    window.addEventListener('ksr:sync', onSync);
+    return () => {
+      controller.abort();
+      window.removeEventListener('ksr:sync', onSync);
+    };
   }, [load]);
 
-  const updateStatus = async (id: string, status: InquiryDoc['status']) => {
-    await fetch(`/api/admin/inquiries/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    await load();
+  const updateInquiry = async (id: string, patch: Partial<InquiryDoc>) => {
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/inquiries/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update inquiry');
+      setItems((prev) => prev.map((inq) => (inq._id === id ? data.item || { ...inq, ...patch } : inq)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update inquiry');
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this inquiry?')) return;
-    await fetch(`/api/admin/inquiries/${id}`, { method: 'DELETE' });
-    await load();
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/inquiries/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete inquiry');
+      setItems((prev) => prev.filter((inq) => inq._id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Delete failed');
+    }
   };
 
   const filtered =
@@ -70,8 +98,8 @@ export default function AdminInquiriesPage() {
           </p>
         </div>
 
-        <div className="flex gap-2">
-          {(['all', 'new', 'contacted', 'closed'] as const).map((status) => (
+        <div className="flex flex-wrap gap-2">
+          {(['all', 'new', 'contacted', 'in_progress', 'resolved', 'closed'] as const).map((status) => (
             <button
               key={status}
               onClick={() => setFilter(status)}
@@ -81,7 +109,7 @@ export default function AdminInquiriesPage() {
                   : 'bg-white/5 text-neutral-400 hover:text-white'
               }`}
             >
-              {status}
+              {status.replace('_', ' ')}
             </button>
           ))}
         </div>
@@ -138,14 +166,28 @@ export default function AdminInquiriesPage() {
                   <PhoneCall className="w-4 h-4" />
                 </a>
                 <select
+                  value={inq.type || 'retail'}
+                  onChange={(e) =>
+                    void updateInquiry(inq._id, { type: e.target.value as InquiryDoc['type'] })
+                  }
+                  className="px-2.5 py-1.5 rounded-xl bg-black/30 border border-white/10 text-xs text-white"
+                >
+                  <option value="retail">Retail</option>
+                  <option value="wholesale">Wholesale</option>
+                  <option value="complaint">Complaint</option>
+                  <option value="support">Support</option>
+                </select>
+                <select
                   value={inq.status}
                   onChange={(e) =>
-                    updateStatus(inq._id, e.target.value as InquiryDoc['status'])
+                    void updateInquiry(inq._id, { status: e.target.value as InquiryDoc['status'] })
                   }
                   className="px-3 py-1.5 rounded-xl bg-black/30 border border-white/10 text-xs text-white"
                 >
                   <option value="new">New</option>
                   <option value="contacted">Contacted</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="resolved">Resolved</option>
                   <option value="closed">Closed</option>
                 </select>
                 <button

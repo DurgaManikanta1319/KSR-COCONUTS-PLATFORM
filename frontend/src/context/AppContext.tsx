@@ -92,10 +92,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setMounted(true);
 
-    fetch('/api/public/site-data', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && data.settings) {
+    let active = true;
+    const loadSiteData = () => {
+      fetch('/api/public/site-data', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!active || !data || !data.settings) return;
           setSiteData({
             settings: {
               ...DEFAULT_SITE_SETTINGS,
@@ -116,11 +118,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             faqs: data.faqs || DEFAULT_FAQS,
             festivalBanners: data.festivalBanners || [],
           });
-        }
-      })
-      .catch(() => {
-        // Keep built-in defaults on network error
+        })
+        .catch(() => {
+          // Keep built-in defaults on network error
+        });
+    };
+
+    loadSiteData();
+
+    let eventSource: EventSource | null = null;
+    if (typeof EventSource !== 'undefined') {
+      eventSource = new EventSource('/api/public/events');
+      eventSource.addEventListener('site_updated', () => {
+        loadSiteData();
       });
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadSiteData();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      active = false;
+      eventSource?.close();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   const setLanguage = (lang: Language) => {

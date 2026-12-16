@@ -85,15 +85,15 @@ export default function AdminFestivalsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch('/api/admin/festivals');
+      const res = await fetch('/api/admin/festivals', { signal });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load festival banners');
       setItems(data.items || []);
+      setError('');
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to load');
     } finally {
       setLoading(false);
@@ -101,7 +101,9 @@ export default function AdminFestivalsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void Promise.resolve().then(() => load(controller.signal));
+    return () => controller.abort();
   }, [load]);
 
   const openCreate = () => {

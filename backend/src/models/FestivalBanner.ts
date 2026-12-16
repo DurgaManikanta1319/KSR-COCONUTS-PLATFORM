@@ -42,6 +42,8 @@ const FestivalBannerSchema = new Schema<IFestivalBanner>(
   { timestamps: true }
 );
 
+FestivalBannerSchema.index({ isActive: 1, sortOrder: 1, createdAt: -1 });
+
 export const FestivalBanner: Model<IFestivalBanner> =
   mongoose.models.FestivalBanner ||
   mongoose.model<IFestivalBanner>('FestivalBanner', FestivalBannerSchema);

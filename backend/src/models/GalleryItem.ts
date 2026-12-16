@@ -35,5 +35,7 @@ const GalleryItemSchema = new Schema<IGalleryItem>(
   { timestamps: true }
 );
 
+GalleryItemSchema.index({ isActive: 1, sortOrder: 1, createdAt: 1 });
+
 export const GalleryItem: Model<IGalleryItem> =
   mongoose.models.GalleryItem || mongoose.model<IGalleryItem>('GalleryItem', GalleryItemSchema);

@@ -1,27 +1,32 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Palmtree, Lock, Mail, ArrowRight } from 'lucide-react';
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get('next') || '/admin';
+  const rawNext = searchParams.get('next') || '/admin';
+  const nextUrl = rawNext.startsWith('/admin') && !rawNext.startsWith('//') ? rawNext : '/admin';
 
-  const [email, setEmail] = useState('admin@ksrcoconuts.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!email.trim() || !password) {
+      setError('Please enter both email and password.');
+      return;
+    }
     setError('');
     setLoading(true);
     try {
       const res = await fetch('/api/admin/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
@@ -29,8 +34,7 @@ function LoginForm() {
         setError(data.error || 'Login failed');
         return;
       }
-      router.push(nextUrl);
-      router.refresh();
+      window.location.assign(nextUrl);
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -93,7 +97,8 @@ function LoginForm() {
           </div>
 
           <button
-            type="submit"
+            type="button"
+            onClick={() => void handleSubmit()}
             disabled={loading}
             className="w-full mt-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >
