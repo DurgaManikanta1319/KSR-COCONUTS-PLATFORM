@@ -1,4 +1,4 @@
-# 🌴 KSR Coconuts™ — Premium Luxury Agriculture Experience
+# 🌴 KSR Coconuts™
 
 <p align="center">
 
@@ -6,770 +6,258 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge&logo=typescript)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-38BDF8?style=for-the-badge&logo=tailwindcss)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-Premium-purple?style=for-the-badge&logo=framer)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-47A248?style=for-the-badge&logo=mongodb)
+![Flutter](https://img.shields.io/badge/Flutter-Android_%26_iOS-02569B?style=for-the-badge&logo=flutter)
 ![WhatsApp](https://img.shields.io/badge/WhatsApp-Integrated-25D366?style=for-the-badge&logo=whatsapp)
-![Responsive](https://img.shields.io/badge/Mobile-Responsive-success?style=for-the-badge)
-![Dark Mode](https://img.shields.io/badge/Dark_Mode-Supported-111827?style=for-the-badge)
-![Premium UI](https://img.shields.io/badge/UI-Luxury-00C853?style=for-the-badge)
 
 </p>
 
----
-
-An ultra-premium, cinematic, and responsive agriculture experience built for **KSR Coconuts™**, showcasing farm-fresh coconuts directly from **Ethakota, East Godavari, Andhra Pradesh**.
-
-Inspired by modern luxury websites such as:
-
-- Apple
-- Tesla
-- Rolex
-- Lamborghini
-- Premium Agriculture Export Brands
+Official monorepo for **KSR Coconuts™** — showcasing and delivering farm-fresh tender coconuts, mature coconuts, copra, coconut water, cold-pressed coconut oil, and B2B wholesale supply directly from **Ethakota, East Godavari, Andhra Pradesh, India**.
 
 ---
 
-# ✨ Features & Visual System
+## 🏗 System Architecture
 
-## 🌿 Premium Motion Environment
-
-### 🌿 Drifting Leaves Background
-
-Optimized HTML5 Canvas rendering:
-
-- Coconut leaf particles
-- Organic sway animations
-- Mouse interaction
-- Rotation dynamics
-- Scale variations
-
----
-
-### ✨ Floating Fireflies
-
-Interactive glowing particles
-
-Features:
-
-- Emerald tones
-- Soft white particles
-- Organic floating
-- Cursor repulsion
-- Smooth opacity transitions
-
----
-
-### ☀ Hero Sunlight Rays
-
-Dynamic sunlight system
-
-Features:
-
-- Golden gradients
-- Volumetric lighting
-- Organic flickers
-- Soft blend overlays
-
----
-
-### 🌫 Cinematic Mist Overlay
-
-Luxury orchard atmosphere.
-
-Features:
-
-- Radial gradients
-- Morning fog effects
-- Low opacity transitions
-- Cinematic depth
-
----
-
-### 🟢 Animated Glow Blobs
-
-Large floating emerald blobs.
-
-```css
-backdrop-filter: blur(120px);
-```
-
-Used to create:
-
-- visual depth
-- premium atmosphere
-- luxury aesthetics
-
----
-
-### 🍃 Palm Shadow Layers
-
-Subtle animated shadows.
-
-Features:
-
-- top left foliage
-- top right foliage
-- volumetric movement
-- realistic plantation ambiance
-
----
-
-# 🧊 Glassmorphism Navigation
-
-### 📊 Reading Progress Bar
-
-Gradient:
-
-```css
-#00C853 → #A7F45D
-```
-
-Features:
-
-- top fixed
-- smooth transition
-- responsive
-- animated
-
----
-
-### 🏷 Live Price Ticker
-
-Displays:
-
-```text
-🥥 Tender Coconut
-
-🥥 Mature Coconut
-
-🥥 Copra
-
-🥥 Coconut Water
-
-🥥 Coconut Oil
-
-🥥 Wholesale Supply
-```
-
-Infinite marquee animation.
-
----
-
-### 🔔 Sticky Glass Navbar
-
-Features:
-
-```css
-backdrop-filter: blur(20px);
-```
-
-Scroll behavior:
-
-✔ darkens
-
-✔ shrinks
-
-✔ shadow transition
-
-✔ 400ms animation
-
----
-
-### 🌿 Animated Logo
-
-Hover effects:
-
-```text
-leaf wiggle
-
-scale 1.03
-
-glow
-
-rotation
-```
-
----
-
-# 🎊 Launch Countdown Experience
-
-### ⏱ Flip Countdown
-
-Target:
-
-```text
-01 July 2026
-10:00 AM IST
-```
-
-Features:
-
-- flip digits
-- smooth transitions
-- luxury animations
-
----
-
-### 🎉 Confetti System
-
-Custom particles:
-
-```text
-🍃 Coconut Leaves
-
-🥥 Coconut Shapes
-
-✨ Sparkles
-
-🟢 Green Circles
-
-⭐ Gold Particles
-```
-
-Triggers:
-
-- Loader completion
-- Popup appearance
-- Special events
-- Product interactions
-
----
-
-### 🔄 Smart Refresh Logic
-
-Uses:
-
-```javascript
-localStorage
-```
-
-Stores:
-
-```text
-ksr_visit_count
-```
-
-Displays countdown popup:
-
-```text
-Every 2nd refresh
-```
-
-Automatically disabled after launch.
-
----
-
-# 📦 Products Experience
-
-Premium glassmorphic product cards.
-
-Features:
-
-### ⭐ Rating Glow
-
-### 🟢 Stock Indicators
-
-### 📈 Hover Lift
-
-```css
-translateY(-10px)
-```
-
-### 🔍 Image Zoom
-
-### ✨ Shine Overlay
-
-### 🧊 Gradient Borders
-
-Radius:
-
-```css
-32px
-```
-
----
-
-# 💬 Smart WhatsApp System
-
-Custom utility:
-
-```text
-generateWhatsAppMessage()
-```
-
-Context aware.
-
-Automatically detects:
-
-- Order Now
-- Wholesale
-- Contact
-- Product Enquiry
-
-Examples:
-
-```text
-🥥 Tender Coconut
-
-📦 Wholesale Supply
-
-🌴 Get In Touch
-```
-
----
-
-# 🚚 Delivery Calculator
-
-Supports zones:
-
-```text
-Ethakota
-
-Ravulapalem
-
-Amalapuram
-
-Kakinada
-
-Rajahmundry
-```
-
-Calculates:
-
-✔ delivery range
-
-✔ logistics
-
-✔ locality
-
----
-
-# 🌐 Localization
-
-Supported Languages:
-
-```text
-English
-
-తెలుగు
-```
-
-Available in:
-
-- Navbar
-- Products
-- Popups
-- Contact
-- Footer
-- Ticker
-- Announcements
-
----
-
-# 🏗 System Architecture
+The repository is organized into four independently deployable applications backed by a single MongoDB database:
 
 ```mermaid
-flowchart TD
+flowchart LR
+    Visitor["Customer Browser"] --> Frontend["frontend/ (Next.js :3000)"]
+    AdminUser["Admin Browser"] --> Admin["admin/ (Next.js :3001)"]
+    MobileUser["Android / iOS App"] --> Mobile["mobile/flutter_app/ (Flutter)"]
 
-A[Visitor]
+    Frontend -->|"/api/* rewrite"| Backend["backend/ (Next.js API :4000)"]
+    Admin -->|"/api/* rewrite + JWT Cookie"| Backend
+    Mobile -->|"HTTPS REST API"| Backend
 
-A --> B[KSR Website]
-
-B --> C[Premium Canvas]
-
-B --> D[Hero]
-
-B --> E[Products]
-
-B --> F[Gallery]
-
-B --> G[Wholesale]
-
-B --> H[Founder Journey]
-
-B --> I[Footer]
-
-E --> J[WhatsApp Utility]
-
-G --> J
-
-D --> J
-
-J --> K[WhatsApp API]
-
-B --> L[Confetti]
-
-B --> M[Countdown]
-
-M --> N[Local Storage]
-
-B --> O[Translations]
-
-O --> P[English]
-
-O --> Q[Telugu]
-
-B --> R[Glass Navbar]
-
-R --> S[Ticker]
-
-R --> T[Scroll Progress]
-
+    Backend --> DB[("MongoDB Atlas")]
 ```
 
----
-
-# 🗄 ER Diagram
-
-```mermaid
-erDiagram
-
-PRODUCTS {
-
-string id
-
-string title
-
-string image
-
-string category
-
-string description
-
-string price
-
-string badge
-
-number rating
-
-boolean stock
-
-}
-
-GALLERY {
-
-string id
-
-string title
-
-string image
-
-number order
-
-}
-
-OFFERS {
-
-string id
-
-string title
-
-string image
-
-boolean active
-
-}
-
-POPUPS {
-
-string id
-
-string title
-
-string image
-
-boolean active
-
-}
-
-ANNOUNCEMENTS {
-
-string id
-
-string message
-
-boolean active
-
-}
-
-SETTINGS {
-
-string company
-
-string phone
-
-string email
-
-string address
-
-string whatsapp
-
-}
-
-PRODUCTS ||--o{ OFFERS : promoted
-
-PRODUCTS ||--o{ POPUPS : featured
-
-SETTINGS ||--o{ ANNOUNCEMENTS : manages
-
-```
+- **Frontend (`frontend/`)** and **Admin (`admin/`)** proxy `/api/*` requests to `backend/` via `next.config.ts` rewrites (`NEXT_PUBLIC_API_URL`), keeping admin JWT cookies same-origin and avoiding CORS issues.
+- **Mobile (`mobile/flutter_app/`)** connects directly to `backend/` (`https://ksrcoconuts.com` in release mode, `http://localhost:3000` or user-configured URL in debug mode) with automatic offline seed fallback.
 
 ---
 
-# 🎨 Design Language
-
-| Category | Style |
-|----------|--------|
-| Theme | Luxury Agriculture |
-| Inspiration | Apple • Tesla • Rolex |
-| Motion | Organic |
-| Radius | 32px |
-| UI | Glassmorphism |
-| Interaction | Framer Motion |
-| Shadows | Emerald Glow |
-| Typography | Poppins + Inter |
-| Experience | Cinematic |
-
----
-
-# 🥥 Modules
-
-| Module | Status |
-|--------|--------|
-| Hero Section | ✅ |
-| Premium Canvas | ✅ |
-| Navbar | ✅ |
-| Price Ticker | ✅ |
-| Products | ✅ |
-| Gallery | ✅ |
-| Founder Journey | ✅ |
-| Countdown | ✅ |
-| Loading Screen | ✅ |
-| Confetti | ✅ |
-| Wholesale | ✅ |
-| Localization | ✅ |
-| Delivery Calculator | ✅ |
-| Footer | ✅ |
-| SEO | ✅ |
-| Dark Mode | ✅ |
-
----
-
-# 🎯 Core Features
+## 📁 Folder Structure
 
 ```text
-🌿 Drifting Leaves
-
-✨ Fireflies
-
-☀ Sun Rays
-
-🌫 Mist Overlay
-
-🟢 Glow Blobs
-
-🍃 Palm Shadows
-
-🎊 Confetti
-
-📊 Scroll Progress
-
-🏷 Price Ticker
-
-🥥 WhatsApp Generator
-
-⏱ Countdown Popup
-
-🌍 Localization
-
-🚚 Delivery Calculator
-
-⭐ Product Cards
-
-📦 Wholesale Module
-
-🖼 Gallery
-
-👨 Founder Showcase
-
+KSR-Coconuts-Official/
+├── frontend/                  # Customer-facing Next.js 16 storefront (port 3000)
+│   ├── public/                # Brand logos, product, banner & gallery images
+│   ├── src/
+│   │   ├── app/               # App Router pages, SEO metadata, robots.ts, sitemap.ts
+│   │   ├── components/        # Hero, Products, Wholesale, Delivery, UPI modal, etc.
+│   │   ├── context/           # AppContext (theme, language, live site data)
+│   │   ├── i18n/              # English & Telugu translations
+│   │   ├── lib/               # Default fallback seed data
+│   │   └── utils/             # WhatsApp message builder & confetti utilities
+│   ├── .env.example
+│   ├── next.config.ts
+│   ├── package.json
+│   └── README.md
+│
+├── admin/                     # Standalone Next.js 16 Admin Dashboard (port 3001)
+│   ├── public/                # Admin brand logo
+│   ├── src/
+│   │   ├── app/               # /admin/* routes (login, products, invoices, payments, etc.)
+│   │   ├── components/        # AdminShell, InvoicePreview, UpiQrCode
+│   │   ├── lib/               # JWT session verification (auth.ts)
+│   │   ├── types/             # Invoice TypeScript definitions
+│   │   └── proxy.ts           # Route protection middleware
+│   ├── .env.example
+│   ├── next.config.ts
+│   ├── package.json
+│   └── README.md
+│
+├── backend/                   # Standalone Next.js 16 API server + Mongoose (port 4000)
+│   ├── src/
+│   │   ├── app/api/           # /api/public/* and /api/admin/* route handlers
+│   │   ├── i18n/              # Bilingual seed translations
+│   │   ├── lib/               # mongodb.ts, auth.ts, admin-api.ts, crud-handlers.ts
+│   │   ├── models/            # 10 Mongoose schemas (Product, Invoice, PaymentOrder, etc.)
+│   │   └── proxy.ts           # API route auth guard
+│   ├── .env.example
+│   ├── next.config.ts
+│   ├── package.json
+│   └── README.md
+│
+├── mobile/
+│   └── flutter_app/           # Flutter mobile application (com.ksrcoconuts.app)
+│       ├── android/           # Gradle, AndroidManifest, release signing config
+│       ├── ios/               # iOS Runner project
+│       ├── lib/               # Screens, models, services, theme, state, widgets
+│       ├── assets/            # App icons, splash, audio, product & gallery images
+│       ├── test/              # Widget tests
+│       ├── pubspec.yaml
+│       ├── analysis_options.yaml
+│       └── README.md
+│
+├── docs/
+│   ├── architecture/          # System architecture notes
+│   ├── deployment/            # Vercel, backend & Google Play Store guides
+│   └── screenshots/           # Store & privacy policy screenshots
+│
+├── .gitignore
+├── AGENTS.md
+└── README.md
 ```
 
 ---
 
-# ⚙ Tech Stack
+## ✨ Key Features by Application
 
-### Frontend
-
-- Next.js 16
-- React 19
-- TypeScript
-- Turbopack
-
-### Styling
-
-- Tailwind CSS v4
-- CSS3
-- Glassmorphism
-
-### Motion
-
-- Framer Motion
-
-### Icons
-
-- Lucide React
-
-### Assets
-
-- AI Generated Images
-- Premium Branding Assets
-- Cloudinary CDN
+- **Customer Frontend (`frontend/`)**:
+  - Bilingual UI (**English** & **Telugu**) with light/dark mode
+  - Product catalog with live pricing, stock status, and UPI QR checkout modal
+  - B2B wholesale & customer enquiry forms with smart WhatsApp integration
+  - Delivery zone rate calculator (Ethakota, Ravulapalem, Amalapuram, Kakinada, Rajahmundry)
+  - Admin-controlled announcement modal, festival banners, and maintenance mode
+  - SEO JSON-LD structured data, `robots.txt`, and `sitemap.xml`
+- **Admin Dashboard (`admin/`)**:
+  - JWT cookie-authenticated management console (`/admin/login`)
+  - Product, pricing, delivery zone, gallery, review, FAQ, and festival banner CRUD
+  - Tax Invoice / Retail Bill / Wholesale Estimate / Delivery Challan generator with print preview
+  - UPI payment order tracking & UTR verification, enquiry management, and maintenance controls
+- **Backend API (`backend/`)**:
+  - REST endpoints under `/api/public/*` and `/api/admin/*`
+  - MongoDB Atlas connection caching with DNS SRV fallback and database seeding (`/api/admin/seed`)
+- **Flutter Mobile App (`mobile/flutter_app/`)**:
+  - Native Android/iOS shopping, cart, subscriptions, wholesale inquiries, UPI payments, and admin tools
+  - Offline-resilient with local seed data and `shared_preferences`
 
 ---
 
-# 📁 File Structure
+## 🛠 Technologies Used
 
-```text
-src
-
-components/
-
-Hero.tsx
-
-Navbar.tsx
-
-Products.tsx
-
-Gallery.tsx
-
-FounderJourney.tsx
-
-LoadingScreen.tsx
-
-LaunchCountdown.tsx
-
-PremiumCanvasBackground.tsx
-
-Footer.tsx
-
-utils/
-
-whatsapp.ts
-
-confetti.ts
-
-config/
-
-cloudinary.ts
-
-context/
-
-AppContext.tsx
-
-```
+| Layer | Stack |
+|---|---|
+| Customer Frontend | Next.js 16, React 19, TypeScript 5, Tailwind CSS v4, Framer Motion, Lucide React, tsParticles, QRCode |
+| Admin Dashboard | Next.js 16, React 19, TypeScript 5, Tailwind CSS v4, Jose (JWT), Lucide React, QRCode |
+| Backend API | Next.js 16 App Router API Routes, MongoDB, Mongoose 9, Jose (JWT), bcryptjs |
+| Mobile App | Flutter (Dart SDK `^3.13.5`), `http`, `url_launcher`, `qr_flutter`, `google_fonts`, `shared_preferences`, `audioplayers` |
 
 ---
 
-# 🚀 Getting Started
+## 🔐 Environment Configuration
 
-## Installation
+Never commit `.env` or `.env.local` files. Create local environment files from each `.env.example`:
 
+1. **`backend/.env.local`** (from `backend/.env.example`):
+   ```env
+   MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/ksr_coconuts?retryWrites=true&w=majority
+   ADMIN_EMAIL=admin@ksrcoconuts.com
+   ADMIN_PASSWORD=change-this-strong-password
+   JWT_SECRET=replace-with-a-64-char-random-secret-key
+   ```
+
+2. **`admin/.env.local`** (from `admin/.env.example`):
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:4000
+   NEXT_PUBLIC_FRONTEND_URL=http://localhost:3000
+   JWT_SECRET=replace-with-a-64-char-random-secret-key   # Must match backend
+   ```
+
+3. **`frontend/.env.local`** (from `frontend/.env.example`):
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:4000
+   ```
+
+---
+
+## 🚀 Installation & Development Commands
+
+Run each service in its own terminal:
+
+### 1. Backend API (Port 4000)
 ```bash
+cd backend
 npm install
-```
-
----
-
-## Development
-
-```bash
 npm run dev
 ```
 
-Open:
+### 2. Customer Frontend (Port 3000)
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-```text
-http://localhost:3000
+### 3. Admin Dashboard (Port 3001)
+```bash
+cd admin
+npm install
+npm run dev
+```
+
+### 4. Flutter Mobile App
+```bash
+cd mobile/flutter_app
+flutter pub get
+flutter analyze
+flutter run
 ```
 
 ---
 
-## Build
+## 📦 Production Builds
 
 ```bash
-npm run build
+# Backend
+cd backend && npm run build && npm run start
+
+# Frontend
+cd frontend && npm run build && npm run start
+
+# Admin
+cd admin && npm run build && npm run start
 ```
 
 ---
 
-## Production
+## 🌐 Deployment Information
 
-```bash
-npm start
-```
+- **Frontend (`frontend/`)**: Deploy to Vercel with Root Directory set to `frontend` and `NEXT_PUBLIC_API_URL` pointing to your deployed backend URL.
+- **Admin (`admin/`)**: Deploy to Vercel (e.g., `admin.ksrcoconuts.com`) with Root Directory set to `admin`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_FRONTEND_URL`, and `JWT_SECRET` (matching `backend`).
+- **Backend (`backend/`)**: Deploy to Vercel or any Node.js host with Root Directory set to `backend`, `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`), and `JWT_SECRET`.
 
----
-
-# 🌐 Deployment
-
-Compatible with:
-
-✅ Vercel
-
-✅ Netlify
-
-✅ Hostinger
-
-✅ Static Hosting
+See [docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md) for full details.
 
 ---
 
-# 🏆 Quality Metrics
+## 📱 Flutter Android Build Instructions
 
-| Category | Score |
-|----------|-------|
-| Design | 10/10 |
-| Branding | 10/10 |
-| Motion | 10/10 |
-| Responsiveness | 10/10 |
-| UX | 10/10 |
-| Performance | 9.5/10 |
-| Accessibility | 9/10 |
-| SEO | 9/10 |
-| Premium Feel | 10/10 |
-
----
-
-# 📌 Domain
-
-```text
-ksrcoconuts.online
-```
+1. Ensure `mobile/flutter_app/android/local.properties` points to your local Android SDK and Flutter SDK.
+2. Create `mobile/flutter_app/android/key.properties` from `mobile/flutter_app/android/key.properties.example` with your upload keystore credentials (never commit `key.properties` or `*.jks`).
+3. Verify dependencies and static analysis:
+   ```bash
+   cd mobile/flutter_app
+   flutter pub get
+   flutter analyze
+   ```
+4. Build a signed Android App Bundle (`.aab`) for Google Play when ready:
+   ```bash
+   flutter build appbundle --release
+   ```
 
 ---
 
-# 📍 Location
+## ✅ Google Play Store Preparation Checklist
 
-```text
-Ethakota
-East Godavari
-Andhra Pradesh
-India
-```
-
----
-
-# 🌴 KSR Coconuts™
-
-### Freshness Beyond Expectations™
-
-Premium Farm Experience
-
-Organic • Natural • Sustainable
-
-Direct From Our Farm ❤️ To Your Family
+- [ ] Application ID verified (`com.ksrcoconuts.app` in `mobile/flutter_app/android/app/build.gradle.kts`)
+- [ ] Release upload keystore (`key.jks`) generated and backed up securely outside Git
+- [ ] `mobile/flutter_app/android/key.properties` configured locally (gitignored)
+- [ ] `version` in `mobile/flutter_app/pubspec.yaml` incremented for each release (`versionName+versionCode`)
+- [ ] App icon & adaptive icon verified (`assets/images/app_icon.png`)
+- [ ] Splash screen & store screenshots prepared (`docs/screenshots/`)
+- [ ] Privacy Policy URL & in-app legal policies verified (`lib/screens/legal_policies_screen.dart`)
+- [ ] Release `ApiService.baseUrl` points to production backend (`https://ksrcoconuts.com`)
+- [ ] `flutter analyze` passes with zero errors and release `.aab` tested on a physical Android device
 
 ---
 
-© 2026 KSR Coconuts™
+## 📍 Location & Contact
 
-All Rights Reserved.
+- **Farm & Dispatch**: Ethakota, East Godavari, Andhra Pradesh 533238, India
+- **Website**: `https://ksrcoconuts.com`
+
+© 2026 KSR Coconuts™. All Rights Reserved.

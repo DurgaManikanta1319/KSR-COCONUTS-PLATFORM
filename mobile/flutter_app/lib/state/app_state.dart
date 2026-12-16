@@ -1,0 +1,342 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../data/seed_data.dart';
+import '../models/site_models.dart';
+import '../services/api_service.dart';
+import '../services/sound_service.dart';
+
+class AppState extends ChangeNotifier {
+  final ApiService api = ApiService();
+
+  SiteData _siteData = SeedData.defaultSiteData();
+  SiteData get siteData => _siteData;
+
+  String _language = 'en';
+  String get language => _language;
+  bool get isTelugu => _language == 'te';
+
+  bool _isDark = false;
+  bool get isDark => _isDark;
+
+  bool _soundEffectsEnabled = true;
+  bool get soundEffectsEnabled => _soundEffectsEnabled;
+
+  bool _acceptedPolicies = false;
+  bool get acceptedPolicies => _acceptedPolicies;
+
+  bool _hasSeenOnboarding = false;
+  bool get hasSeenOnboarding => _hasSeenOnboarding;
+
+  String _appliedCoupon = '';
+  String get appliedCoupon => _appliedCoupon;
+
+  bool _notifyHarvest = true;
+  bool get notifyHarvest => _notifyHarvest;
+
+  bool _notifyOffers = true;
+  bool get notifyOffers => _notifyOffers;
+
+  bool _notifyOrders = true;
+  bool get notifyOrders => _notifyOrders;
+
+  final Set<String> _favoriteSlugs = {};
+  Set<String> get favoriteSlugs => Set.unmodifiable(_favoriteSlugs);
+  bool isFavorite(String slug) => _favoriteSlugs.contains(slug);
+
+  bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
+  int _tabIndex = 0;
+  int get tabIndex => _tabIndex;
+
+  final Map<String, CartItem> _cart = {};
+  List<CartItem> get cartItems => _cart.values.toList();
+
+  String _selectedZoneKey = 'local';
+  String get selectedZoneKey => _selectedZoneKey;
+
+  String _customerName = '';
+  String get customerName => _customerName;
+
+  String _customerPhone = '';
+  String get customerPhone => _customerPhone;
+
+  String _customerAddress = '';
+  String get customerAddress => _customerAddress;
+
+  final List<OrderRecord> _orders = [];
+  List<OrderRecord> get orders => List.unmodifiable(_orders);
+
+  AppState() {
+    _init();
+  }
+
+  Future<void> _init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _language = prefs.getString('ksr_lang') ?? 'en';
+    _isDark = prefs.getBool('ksr_dark') ?? false;
+    _soundEffectsEnabled = prefs.getBool('ksr_sfx_enabled') ?? true;
+    SoundService.enabled = _soundEffectsEnabled;
+    _acceptedPolicies = prefs.getBool('ksr_policies_accepted') ?? false;
+    _hasSeenOnboarding = prefs.getBool('ksr_seen_onboarding') ?? false;
+    _notifyHarvest = prefs.getBool('ksr_notif_harvest') ?? true;
+    _notifyOffers = prefs.getBool('ksr_notif_offers') ?? true;
+    _notifyOrders = prefs.getBool('ksr_notif_orders') ?? true;
+    final favs = prefs.getStringList('ksr_favorites') ?? [];
+    _favoriteSlugs
+      ..clear()
+      ..addAll(favs);
+    final savedUrl = prefs.getString('ksr_api_url');
+    if (savedUrl != null && savedUrl.isNotEmpty) {
+      api.baseUrl = savedUrl;
+    }
+    _customerName = prefs.getString('ksr_cust_name') ?? '';
+    _customerPhone = prefs.getString('ksr_cust_phone') ?? '';
+    _customerAddress = prefs.getString('ksr_cust_address') ?? '';
+    _selectedZoneKey = prefs.getString('ksr_zone_key') ?? 'local';
+    final savedOrders = prefs.getString('ksr_orders');
+    if (savedOrders != null && savedOrders.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(savedOrders) as List<dynamic>;
+        _orders
+          ..clear()
+          ..addAll(decoded.map((e) => OrderRecord.fromJson(e as Map<String, dynamic>)));
+      } catch (_) {}
+    }
+    notifyListeners();
+    await refreshSiteData();
+  }
+
+  Future<void> refreshSiteData() async {
+    _isLoading = true;
+    notifyListeners();
+    _siteData = await api.fetchSiteData();
+    if (_siteData.deliveryZones.isNotEmpty &&
+        !_siteData.deliveryZones.any((z) => z.key == _selectedZoneKey)) {
+      _selectedZoneKey = _siteData.deliveryZones.first.key;
+    }
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  void setTab(int index) {
+    _tabIndex = index;
+    notifyListeners();
+  }
+
+  Future<void> toggleLanguage() async {
+    _language = _language == 'en' ? 'te' : 'en';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ksr_lang', _language);
+    notifyListeners();
+  }
+
+  Future<void> toggleTheme() async {
+    _isDark = !_isDark;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_dark', _isDark);
+    notifyListeners();
+  }
+
+  Future<void> toggleSoundEffects() async {
+    _soundEffectsEnabled = !_soundEffectsEnabled;
+    SoundService.enabled = _soundEffectsEnabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_sfx_enabled', _soundEffectsEnabled);
+    if (_soundEffectsEnabled) SoundService.tap();
+    notifyListeners();
+  }
+
+  Future<void> completeOnboarding() async {
+    _hasSeenOnboarding = true;
+    SoundService.tap();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_seen_onboarding', true);
+  }
+
+  Future<void> setAcceptedPolicies(bool value) async {
+    _acceptedPolicies = value;
+    SoundService.success();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_policies_accepted', value);
+  }
+
+  Future<void> toggleFavorite(String slug) async {
+    if (_favoriteSlugs.contains(slug)) {
+      _favoriteSlugs.remove(slug);
+    } else {
+      _favoriteSlugs.add(slug);
+    }
+    SoundService.tap();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('ksr_favorites', _favoriteSlugs.toList());
+  }
+
+  Future<void> setApiBaseUrl(String url) async {
+    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleaned.isEmpty) return;
+    api.baseUrl = cleaned;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ksr_api_url', cleaned);
+    await refreshSiteData();
+  }
+
+  Future<void> selectZone(String key) async {
+    _selectedZoneKey = key;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ksr_zone_key', key);
+  }
+
+  Future<void> saveCustomerProfile({
+    required String name,
+    required String phone,
+    String? address,
+  }) async {
+    _customerName = name.trim();
+    _customerPhone = phone.trim();
+    if (address != null) {
+      _customerAddress = address.trim();
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ksr_cust_name', _customerName);
+    await prefs.setString('ksr_cust_phone', _customerPhone);
+    if (address != null) {
+      await prefs.setString('ksr_cust_address', _customerAddress);
+    }
+  }
+
+  DeliveryZone? get currentZone {
+    if (_siteData.deliveryZones.isEmpty) return null;
+    return _siteData.deliveryZones.firstWhere(
+      (z) => z.key == _selectedZoneKey,
+      orElse: () => _siteData.deliveryZones.first,
+    );
+  }
+
+  int get totalCartCount =>
+      _cart.values.fold(0, (sum, item) => sum + item.quantity);
+
+  double get cartSubtotal =>
+      _cart.values.fold(0.0, (sum, item) => sum + item.lineTotal);
+
+  int get deliveryFee {
+    if (_cart.isEmpty) return 0;
+    final zone = currentZone;
+    if (zone == null) return 0;
+    return totalCartCount >= zone.freeQty ? 0 : zone.baseFee;
+  }
+
+  double get couponDiscount =>
+      calculateCouponDiscount(_appliedCoupon, cartSubtotal);
+
+  double get grandTotal =>
+      (cartSubtotal - couponDiscount + deliveryFee).clamp(0, double.infinity);
+
+  static double calculateCouponDiscount(String code, double subtotal) {
+    switch (code.trim().toUpperCase()) {
+      case 'GODAVARI10':
+        return subtotal * 0.10;
+      case 'WEDDING5':
+        return subtotal * 0.05;
+      case 'HARVEST50':
+        return subtotal >= 300 ? 50.0 : 0.0;
+      default:
+        return 0.0;
+    }
+  }
+
+  String? applyCoupon(String code) {
+    final normalized = code.trim().toUpperCase();
+    if (normalized.isEmpty) {
+      _appliedCoupon = '';
+      notifyListeners();
+      return null;
+    }
+    if (normalized != 'GODAVARI10' &&
+        normalized != 'WEDDING5' &&
+        normalized != 'HARVEST50') {
+      return 'Invalid code. Try GODAVARI10, WEDDING5, or HARVEST50.';
+    }
+    if (normalized == 'HARVEST50' && cartSubtotal < 300) {
+      return 'HARVEST50 requires a minimum order of ₹300.';
+    }
+    _appliedCoupon = normalized;
+    SoundService.success();
+    notifyListeners();
+    return null;
+  }
+
+  void removeCoupon() {
+    _appliedCoupon = '';
+    notifyListeners();
+  }
+
+  Future<void> setNotificationPref(String key, bool val) async {
+    if (key == 'harvest') _notifyHarvest = val;
+    if (key == 'offers') _notifyOffers = val;
+    if (key == 'orders') _notifyOrders = val;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_notif_$key', val);
+  }
+
+  int quantityOf(String slug) => _cart[slug]?.quantity ?? 0;
+
+  void addToCart(ProductItem product, {int qty = 1}) {
+    if (product.isCustomPricing) return;
+    SoundService.tap();
+    if (_cart.containsKey(product.slug)) {
+      _cart[product.slug]!.quantity += qty;
+    } else {
+      _cart[product.slug] = CartItem(product: product, quantity: qty);
+    }
+    notifyListeners();
+  }
+
+  void updateQty(String slug, int newQty) {
+    if (!_cart.containsKey(slug)) return;
+    if (newQty <= 0) {
+      _cart.remove(slug);
+    } else {
+      _cart[slug]!.quantity = newQty;
+    }
+    notifyListeners();
+  }
+
+  void clearCart() {
+    _cart.clear();
+    _appliedCoupon = '';
+    notifyListeners();
+  }
+
+  Future<void> addOrder(OrderRecord order) async {
+    _orders.insert(0, order);
+    if (_orders.length > 50) {
+      _orders.removeRange(50, _orders.length);
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'ksr_orders',
+      jsonEncode(_orders.map((o) => o.toJson()).toList()),
+    );
+  }
+
+  void reorderFrom(OrderRecord order) {
+    for (final entry in order.items) {
+      final match = _siteData.products.where((p) => p.slug == entry.slug);
+      if (match.isNotEmpty) {
+        addToCart(match.first, qty: entry.quantity);
+      }
+    }
+    setTab(2);
+  }
+
+  String t(String en, String te) => isTelugu ? te : en;
+}
