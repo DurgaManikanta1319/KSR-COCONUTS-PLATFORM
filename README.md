@@ -44,9 +44,10 @@ flowchart LR
 KSR-Coconuts-Official/
 ├── frontend/                  # Customer-facing Next.js 16 storefront (port 3000)
 │   ├── public/                # Brand logos, product, banner & gallery images
+│   ├── scripts/               # dev-with-services.mjs (starts backend/admin with frontend)
 │   ├── src/
-│   │   ├── app/               # App Router pages, SEO metadata, robots.ts, sitemap.ts
-│   │   ├── components/        # Hero, Products, Wholesale, Delivery, UPI modal, etc.
+│   │   ├── app/               # App Router pages (/about, /contact, legal policies, SEO)
+│   │   ├── components/        # Hero, Products, Wholesale, Delivery, UPI modal, Footer, etc.
 │   │   ├── context/           # AppContext (theme, language, live site data)
 │   │   ├── i18n/              # English & Telugu translations
 │   │   ├── lib/               # Default fallback seed data
@@ -59,9 +60,9 @@ KSR-Coconuts-Official/
 ├── admin/                     # Standalone Next.js 16 Admin Dashboard (port 3001)
 │   ├── public/                # Admin brand logo
 │   ├── src/
-│   │   ├── app/               # /admin/* routes (login, products, invoices, payments, etc.)
+│   │   ├── app/               # /admin/* routes (orders, customers, inventory, pricing, reports, etc.)
 │   │   ├── components/        # AdminShell, InvoicePreview, UpiQrCode
-│   │   ├── lib/               # JWT session verification (auth.ts)
+│   │   ├── lib/               # JWT session verification (auth.ts) & API client
 │   │   ├── types/             # Invoice TypeScript definitions
 │   │   └── proxy.ts           # Route protection middleware
 │   ├── .env.example
@@ -73,8 +74,8 @@ KSR-Coconuts-Official/
 │   ├── src/
 │   │   ├── app/api/           # /api/public/* and /api/admin/* route handlers
 │   │   ├── i18n/              # Bilingual seed translations
-│   │   ├── lib/               # mongodb.ts, auth.ts, admin-api.ts, crud-handlers.ts
-│   │   ├── models/            # 10 Mongoose schemas (Product, Invoice, PaymentOrder, etc.)
+│   │   ├── lib/               # mongodb.ts, auth.ts, rate-limit.ts, site-sync.ts, crud-handlers.ts
+│   │   ├── models/            # 20 Mongoose schemas (Product, Order, Customer, Invoice, etc.)
 │   │   └── proxy.ts           # API route auth guard
 │   ├── .env.example
 │   ├── next.config.ts
@@ -99,7 +100,9 @@ KSR-Coconuts-Official/
 │
 ├── .gitignore
 ├── AGENTS.md
-└── README.md
+├── CLAUDE.md
+├── README.md
+└── start-all.ps1              # Windows PowerShell launcher for Backend, Admin & Frontend
 ```
 
 ---
@@ -111,15 +114,18 @@ KSR-Coconuts-Official/
   - Product catalog with live pricing, stock status, and UPI QR checkout modal
   - B2B wholesale & customer enquiry forms with smart WhatsApp integration
   - Delivery zone rate calculator (Ethakota, Ravulapalem, Amalapuram, Kakinada, Rajahmundry)
+  - Dedicated `/about`, `/contact`, and Play Store legal pages (`/privacy-policy`, `/terms`, `/refund-policy`, `/return-policy`, `/cancellation-policy`, `/shipping-policy`, `/delete-account`)
   - Admin-controlled announcement modal, festival banners, and maintenance mode
   - SEO JSON-LD structured data, `robots.txt`, and `sitemap.xml`
 - **Admin Dashboard (`admin/`)**:
   - JWT cookie-authenticated management console (`/admin/login`)
+  - Order management, customer directory, inventory movements, and price history
   - Product, pricing, delivery zone, gallery, review, FAQ, and festival banner CRUD
+  - Marketing coupons, push notifications, analytics, reports, and security/audit logs
   - Tax Invoice / Retail Bill / Wholesale Estimate / Delivery Challan generator with print preview
   - UPI payment order tracking & UTR verification, enquiry management, and maintenance controls
 - **Backend API (`backend/`)**:
-  - REST endpoints under `/api/public/*` and `/api/admin/*`
+  - REST endpoints under `/api/public/*` and `/api/admin/*` (with rate limiting and backup export)
   - MongoDB Atlas connection caching with DNS SRV fallback and database seeding (`/api/admin/seed`)
 - **Flutter Mobile App (`mobile/flutter_app/`)**:
   - Native Android/iOS shopping, cart, subscriptions, wholesale inquiries, UPI payments, and admin tools
@@ -166,7 +172,12 @@ Never commit `.env` or `.env.local` files. Create local environment files from e
 
 ## 🚀 Installation & Development Commands
 
-Run each service in its own terminal:
+**Quick Start (Windows PowerShell — starts Backend, Admin, and Frontend together):**
+```powershell
+.\start-all.ps1
+```
+
+Or run each service in its own terminal:
 
 ### 1. Backend API (Port 4000)
 ```bash
@@ -179,7 +190,7 @@ npm run dev
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev        # Starts backend/admin alongside frontend (use `npm run dev:only` for frontend alone)
 ```
 
 ### 3. Admin Dashboard (Port 3001)
