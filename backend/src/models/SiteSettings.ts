@@ -18,6 +18,9 @@ export interface ISiteSettings {
     ctaEn: string;
     ctaTe: string;
   };
+  purlyEditPopup?: {
+    enabled: boolean;
+  };
   whatsapp: {
     phoneNumber: string;
     defaultGreeting: string;
@@ -209,6 +212,9 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
         default: 'Damaged or spoiled produce reported within 6 hours of delivery is eligible for replacement or full refund.',
       },
     },
+    purlyEditPopup: {
+      enabled: { type: Boolean, default: true },
+    },
   },
   { timestamps: true }
 );
@@ -217,7 +223,8 @@ if (
   mongoose.models.SiteSettings &&
   (!mongoose.models.SiteSettings.schema.path('maintenanceBanner.enabled') ||
     !mongoose.models.SiteSettings.schema.path('upi.upiId') ||
-    !mongoose.models.SiteSettings.schema.path('legalPages.privacyPolicy'))
+    !mongoose.models.SiteSettings.schema.path('legalPages.privacyPolicy') ||
+    !mongoose.models.SiteSettings.schema.path('purlyEditPopup.enabled'))
 ) {
   delete mongoose.models.SiteSettings;
 }

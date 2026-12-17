@@ -36,6 +36,10 @@ export async function GET() {
         ...DEFAULT_SITE_SETTINGS.nightBanner,
         ...(settings.nightBanner || {}),
       },
+      purlyEditPopup: {
+        ...DEFAULT_SITE_SETTINGS.purlyEditPopup,
+        ...(settings.purlyEditPopup || {}),
+      },
     };
     return NextResponse.json({ settings: merged });
   } catch (error) {
@@ -61,6 +65,7 @@ export async function PUT(req: NextRequest) {
           maintenanceBanner: body.maintenanceBanner,
           ...(body.morningBanner ? { morningBanner: body.morningBanner } : {}),
           ...(body.nightBanner ? { nightBanner: body.nightBanner } : {}),
+          ...(body.purlyEditPopup ? { purlyEditPopup: body.purlyEditPopup } : {}),
           ...(body.homepageSections ? { homepageSections: body.homepageSections } : {}),
           ...(body.aboutUs ? { aboutUs: body.aboutUs } : {}),
           ...(body.contactInfo ? { contactInfo: body.contactInfo } : {}),

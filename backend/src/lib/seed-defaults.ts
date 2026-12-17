@@ -18,6 +18,9 @@ export const DEFAULT_SITE_SETTINGS = {
     ctaEn: 'Check Delivery Rates',
     ctaTe: 'డెలివరీ ధరలు చూడండి',
   },
+  purlyEditPopup: {
+    enabled: true,
+  },
   whatsapp: {
     phoneNumber: '919989152333',
     defaultGreeting: '🌴 KSR COCONUTS™',

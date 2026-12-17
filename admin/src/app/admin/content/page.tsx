@@ -51,6 +51,9 @@ interface SiteSettingsState {
     termsOfService: string;
     refundPolicy: string;
   };
+  purlyEditPopup: {
+    enabled: boolean;
+  };
 }
 
 interface ReviewDoc {
@@ -133,6 +136,9 @@ function normalizeSettings(raw: Partial<SiteSettingsState>): SiteSettingsState {
       termsOfService: '',
       refundPolicy: '',
       ...(raw.legalPages || {}),
+    },
+    purlyEditPopup: {
+      enabled: raw.purlyEditPopup?.enabled ?? true,
     },
   };
 }
@@ -535,6 +541,30 @@ export default function AdminContentPage() {
               <textarea rows={3} value={settings.legalPages.termsOfService} onChange={(e) => setSettings({ ...settings, legalPages: { ...settings.legalPages, termsOfService: e.target.value } })} placeholder="Terms of Service" className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
               <textarea rows={3} value={settings.legalPages.refundPolicy} onChange={(e) => setSettings({ ...settings, legalPages: { ...settings.legalPages, refundPolicy: e.target.value } })} placeholder="Refund Policy" className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white" />
             </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-3">
+            <h2 className="text-base font-semibold text-white">Flutter App — PurlyEdit Startup Popup</h2>
+            <p className="text-xs text-neutral-400">
+              Control whether the PurlyEdit agency popup appears automatically when users open the Flutter mobile app.
+            </p>
+            <label className="inline-flex items-center gap-2.5 text-sm text-neutral-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.purlyEditPopup.enabled}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    purlyEditPopup: { enabled: e.target.checked },
+                  })
+                }
+              />
+              <span>
+                {settings.purlyEditPopup.enabled
+                  ? 'ON — Show PurlyEdit Popup on App Launch'
+                  : 'OFF — Hide PurlyEdit Startup Popup'}
+              </span>
+            </label>
           </div>
 
           <div className="p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-4">

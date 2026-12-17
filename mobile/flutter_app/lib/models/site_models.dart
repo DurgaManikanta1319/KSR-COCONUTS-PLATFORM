@@ -378,6 +378,7 @@ class SiteSettings {
   final ScheduledBanner morningBanner;
   final ScheduledBanner nightBanner;
   final LaunchCountdown launchCountdown;
+  final bool purlyEditPopupEnabled;
 
   const SiteSettings({
     required this.whatsappPhone,
@@ -399,6 +400,7 @@ class SiteSettings {
     this.morningBanner = const ScheduledBanner.disabled(),
     this.nightBanner = const ScheduledBanner.disabled(),
     this.launchCountdown = const LaunchCountdown.disabled(),
+    this.purlyEditPopupEnabled = true,
   });
 
   factory SiteSettings.fromJson(Map<String, dynamic> json) {
@@ -406,6 +408,7 @@ class SiteSettings {
     final upi = (json['upi'] as Map<String, dynamic>?) ?? {};
     final ann = (json['announcementModal'] as Map<String, dynamic>?) ?? {};
     final maint = (json['maintenanceBanner'] as Map<String, dynamic>?) ?? {};
+    final purly = (json['purlyEditPopup'] as Map<String, dynamic>?) ?? {};
     return SiteSettings(
       whatsappPhone: (wa['phoneNumber'] ?? '919989152333').toString(),
       whatsappGreeting: (wa['defaultGreeting'] ?? '🌴 KSR COCONUTS™').toString(),
@@ -426,6 +429,7 @@ class SiteSettings {
       morningBanner: ScheduledBanner.fromJson(json['morningBanner'] as Map<String, dynamic>?),
       nightBanner: ScheduledBanner.fromJson(json['nightBanner'] as Map<String, dynamic>?),
       launchCountdown: LaunchCountdown.fromJson(json['launchCountdown'] as Map<String, dynamic>?),
+      purlyEditPopupEnabled: purly['enabled'] ?? true,
     );
   }
 }

@@ -30,6 +30,7 @@ class _MainShellState extends State<MainShell> {
   bool _nightDismissed = false;
   final Set<String> _shownBannerIds = {};
   bool _countdownShownThisSession = false;
+  bool _agencyPopupChecked = false;
   bool _popupActive = false;
   AppState? _listenedState;
   Timer? _clockTimer;
@@ -40,16 +41,7 @@ class _MainShellState extends State<MainShell> {
     _clockTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      if (widget.showAgencyPopup) {
-        await Future.delayed(const Duration(milliseconds: 450));
-        if (!mounted) return;
-        final phone = AppStateScope.of(context).siteData.settings.whatsappPhone;
-        _popupActive = true;
-        await showPurlyEditPopup(context, whatsappPhone: phone);
-        _popupActive = false;
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _maybeShowFestivalPopup();
     });
   }
@@ -75,7 +67,23 @@ class _MainShellState extends State<MainShell> {
   Future<void> _maybeShowFestivalPopup() async {
     if (!mounted || _popupActive) return;
     final state = AppStateScope.of(context);
+    if (state.isLoading) return;
     if (state.siteData.settings.maintenanceEnabled && !_maintenanceDismissed) return;
+
+    if (widget.showAgencyPopup && !_agencyPopupChecked) {
+      _agencyPopupChecked = true;
+      if (state.siteData.settings.purlyEditPopupEnabled) {
+        await Future.delayed(const Duration(milliseconds: 300));
+        if (!mounted) return;
+        _popupActive = true;
+        await showPurlyEditPopup(
+          context,
+          whatsappPhone: state.siteData.settings.whatsappPhone,
+        );
+        _popupActive = false;
+        if (!mounted) return;
+      }
+    }
 
     final countdown = state.siteData.settings.launchCountdown;
     if (countdown.enabled && !_countdownShownThisSession) {
