@@ -34,7 +34,7 @@ flowchart LR
 ```
 
 - **Frontend (`frontend/`)** and **Admin (`admin/`)** proxy `/api/*` requests to `backend/` via `next.config.ts` rewrites (`NEXT_PUBLIC_API_URL`), keeping admin JWT cookies same-origin and avoiding CORS issues.
-- **Mobile (`mobile/flutter_app/`)** connects directly to `backend/` (`https://ksrcoconuts.com` in release mode, `http://localhost:3000` or user-configured URL in debug mode) with automatic offline seed fallback.
+- **Mobile (`mobile/flutter_app/`)** connects directly to `https://www.ksrcoconuts.online` in release mode (`http://localhost:3000` or user-configured URL in debug mode) with automatic offline seed fallback.
 
 ---
 
@@ -83,7 +83,7 @@ KSR-Coconuts-Official/
 │   └── README.md
 │
 ├── mobile/
-│   └── flutter_app/           # Flutter mobile application (com.ksrcoconuts.app)
+│   └── flutter_app/           # Flutter mobile application (ksrcoconuts.online)
 │       ├── android/           # Gradle, AndroidManifest, release signing config
 │       ├── ios/               # iOS Runner project
 │       ├── lib/               # Screens, models, services, theme, state, widgets
@@ -227,9 +227,9 @@ cd admin && npm run build && npm run start
 
 ## 🌐 Deployment Information
 
-- **Frontend (`frontend/`)**: Deploy to Vercel with Root Directory set to `frontend` and `NEXT_PUBLIC_API_URL` pointing to your deployed backend URL.
-- **Admin (`admin/`)**: Deploy to Vercel (e.g., `admin.ksrcoconuts.com`) with Root Directory set to `admin`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_FRONTEND_URL`, and `JWT_SECRET` (matching `backend`).
-- **Backend (`backend/`)**: Deploy to Vercel or any Node.js host with Root Directory set to `backend`, `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`), and `JWT_SECRET`.
+- **Frontend (`frontend/`)**: Live at **`https://www.ksrcoconuts.online`** (`ksr-coconuts-frontend.vercel.app`) — Vercel Root Directory `frontend`, with `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_ADMIN_URL`.
+- **Admin (`admin/`)**: Live at **`https://ksr-coconuts-admin.vercel.app`** (also proxied at `https://www.ksrcoconuts.online/admin`) — Vercel Root Directory `admin`, with `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_FRONTEND_URL`, and `JWT_SECRET` (matching `backend`).
+- **Backend (`backend/`)**: Live at **`https://ksr-coconuts-backend.vercel.app`** — Vercel Root Directory `backend`, with `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET`.
 
 See [docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md) for full details.
 
@@ -254,21 +254,21 @@ See [docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md) f
 
 ## ✅ Google Play Store Preparation Checklist
 
-- [ ] Application ID verified (`com.ksrcoconuts.app` in `mobile/flutter_app/android/app/build.gradle.kts`)
-- [ ] Release upload keystore (`key.jks`) generated and backed up securely outside Git
-- [ ] `mobile/flutter_app/android/key.properties` configured locally (gitignored)
-- [ ] `version` in `mobile/flutter_app/pubspec.yaml` incremented for each release (`versionName+versionCode`)
-- [ ] App icon & adaptive icon verified (`assets/images/app_icon.png`)
-- [ ] Splash screen & store screenshots prepared (`docs/screenshots/`)
-- [ ] Privacy Policy URL & in-app legal policies verified (`lib/screens/legal_policies_screen.dart`)
-- [ ] Release `ApiService.baseUrl` points to production backend (`https://ksrcoconuts.com`)
-- [ ] `flutter analyze` passes with zero errors and release `.aab` tested on a physical Android device
+- [x] Application ID verified (`ksrcoconuts.online` in `mobile/flutter_app/android/app/build.gradle.kts`)
+- [x] Release upload keystore (`key.jks`) generated and backed up securely outside Git
+- [x] `mobile/flutter_app/android/key.properties` configured locally (gitignored)
+- [x] `version` in `mobile/flutter_app/pubspec.yaml` set (`1.0.0+1`)
+- [x] App icon & adaptive icon verified (`assets/images/app_icon.png`)
+- [x] Store listing icon, feature graphic & phone screenshots uploaded to Play Console
+- [x] Privacy Policy URL (`https://www.ksrcoconuts.online/privacy-policy`) & in-app legal policies verified
+- [x] Release `ApiService.baseUrl` points to production (`https://www.ksrcoconuts.online`)
+- [x] `flutter analyze` passes with zero errors and signed `app-release.aab` submitted to Play Console Closed Testing
 
 ---
 
 ## 📍 Location & Contact
 
 - **Farm & Dispatch**: Ethakota, East Godavari, Andhra Pradesh 533238, India
-- **Website**: `https://ksrcoconuts.com`
+- **Website**: `https://www.ksrcoconuts.online`
 
 © 2026 KSR Coconuts™. All Rights Reserved.

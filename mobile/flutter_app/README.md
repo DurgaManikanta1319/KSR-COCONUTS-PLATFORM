@@ -1,17 +1,20 @@
-# ksrcoconuts
+# KSR Coconuts — Flutter Mobile App
 
-A new Flutter project.
+Android mobile application for **KSR Coconuts™** (`ksrcoconuts.online`), connected to `https://www.ksrcoconuts.online` in release mode.
 
-## Getting Started
+## Local Development
 
-This project is a starting point for a Flutter application.
+```powershell
+flutter pub get
+flutter analyze
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+## Release Build (Google Play)
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. Ensure `android/key.properties` is configured from `android/key.properties.example` (never commit `key.properties` or `*.jks`).
+2. Build the signed Android App Bundle:
+   ```powershell
+   flutter build appbundle --release
+   ```
+   Output: `build/app/outputs/bundle/release/app-release.aab`
