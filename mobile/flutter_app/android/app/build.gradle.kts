@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "online.ksrcoconuts.app"
+        applicationId = "ksrcoconuts.online"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
