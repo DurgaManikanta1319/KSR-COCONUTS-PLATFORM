@@ -32,7 +32,7 @@ export const FounderJourney: React.FC = () => {
               <div className="rounded-[2.5rem] overflow-hidden aspect-[3/4] border-2 border-transparent bg-gradient-to-tr from-amber-500/30 via-emerald-500/20 to-emerald-500/40 p-[1px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_25px_60px_rgba(4,14,7,0.6)] relative group">
                 <div className="w-full h-full rounded-[2.4rem] overflow-hidden relative">
                   <img
-                    src="/ksr_founder.png"
+                    src="/Ksr_Md.png"
                     alt="KSR Coconuts Founder"
                     className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />

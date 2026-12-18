@@ -143,7 +143,7 @@ export default function AboutPage() {
           <div className="lg:col-span-5">
             <div className="rounded-3xl overflow-hidden shadow-md border border-card-border bg-cream p-3">
               <img
-                src="/ksr_founder.png"
+                src="/Ksr_Md.png"
                 alt="KSR Coconuts Founder — Bondala Srinu"
                 className="w-full h-auto rounded-2xl object-cover"
               />
