@@ -357,7 +357,7 @@ class _ConfettiPainter extends CustomPainter {
       oldDelegate.progress != progress;
 }
 
-enum ParticleType { leaves, drops, confetti }
+enum ParticleType { leaves, drops, confetti, snow, sparkles }
 
 /// Wrap any screen or popup body to render smooth moving particles on top.
 class Particles extends StatefulWidget {
@@ -490,6 +490,23 @@ class _ParticlesPainter extends CustomPainter {
             ),
             Paint()..color = _colors[p.color].withValues(alpha: .72),
           );
+        case ParticleType.snow:
+          final r = (p.size * .42).clamp(2.2, 5.5);
+          canvas.drawCircle(
+            Offset.zero,
+            r,
+            Paint()..color = Colors.white.withValues(alpha: .65),
+          );
+        case ParticleType.sparkles:
+          final pulse = 0.5 + 0.5 * math.sin(t.value * 6 * math.pi + p.phase);
+          canvas.rotate(t.value * 2 * math.pi + p.phase);
+          final starPaint = Paint()
+            ..color = const Color(0xFFFFD54F).withValues(alpha: 0.35 + pulse * 0.5)
+            ..strokeWidth = 1.4
+            ..strokeCap = StrokeCap.round;
+          final len = p.size * 0.7;
+          canvas.drawLine(Offset(-len, 0), Offset(len, 0), starPaint);
+          canvas.drawLine(Offset(0, -len), Offset(0, len), starPaint);
       }
       canvas.restore();
     }

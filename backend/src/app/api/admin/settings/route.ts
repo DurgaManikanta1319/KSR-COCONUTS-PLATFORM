@@ -20,6 +20,10 @@ export async function GET() {
         ...DEFAULT_SITE_SETTINGS.launchCountdown,
         ...(settings.launchCountdown || {}),
       },
+      appTheme: {
+        ...DEFAULT_SITE_SETTINGS.appTheme,
+        ...(settings.appTheme || {}),
+      },
       upi: {
         ...DEFAULT_SITE_SETTINGS.upi,
         ...(settings.upi || {}),
@@ -65,6 +69,7 @@ export async function PUT(req: NextRequest) {
           maintenanceBanner: body.maintenanceBanner,
           ...(body.morningBanner ? { morningBanner: body.morningBanner } : {}),
           ...(body.nightBanner ? { nightBanner: body.nightBanner } : {}),
+          ...(body.appTheme ? { appTheme: body.appTheme } : {}),
           ...(body.purlyEditPopup ? { purlyEditPopup: body.purlyEditPopup } : {}),
           ...(body.homepageSections ? { homepageSections: body.homepageSections } : {}),
           ...(body.aboutUs ? { aboutUs: body.aboutUs } : {}),

@@ -37,11 +37,12 @@ class _KsrCoconutsAppState extends State<KsrCoconutsApp> {
       child: AnimatedBuilder(
         animation: _appState,
         builder: (context, _) {
+          final seasonal = _appState.siteData.settings.resolveSeasonalTheme(DateTime.now());
           return MaterialApp(
             title: 'KSR Coconuts',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
+            theme: AppTheme.light(seasonal: seasonal),
+            darkTheme: AppTheme.dark(seasonal: seasonal),
             themeMode: _appState.isDark ? ThemeMode.dark : ThemeMode.light,
             home: AnimatedSwitcher(
               duration: const Duration(milliseconds: 500),

@@ -9,6 +9,9 @@ export interface ISiteSettings {
     subtextEn?: string;
     allowDismiss?: boolean;
   };
+  appTheme?: {
+    activeTheme: 'default' | 'winter' | 'christmas' | 'new_year' | 'pongal' | 'auto';
+  };
   announcementModal: {
     enabled: boolean;
     titleEn: string;
@@ -97,6 +100,13 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       headlineEn: { type: String, default: 'KSR COCONUTS IS LIVE ON PLAY STORE SOON' },
       subtextEn: { type: String, default: 'Dec 31 12:00 AM Midnight → Jan 1 New Year Launch' },
       allowDismiss: { type: Boolean, default: true },
+    },
+    appTheme: {
+      activeTheme: {
+        type: String,
+        enum: ['default', 'winter', 'christmas', 'new_year', 'pongal', 'auto'],
+        default: 'default',
+      },
     },
     announcementModal: {
       enabled: { type: Boolean, default: true },

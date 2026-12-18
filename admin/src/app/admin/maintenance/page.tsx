@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Wrench, Power, Check, Sparkles, ExternalLink, Sunrise, Moon, Timer } from 'lucide-react';
+import { Wrench, Power, Check, Sparkles, ExternalLink, Sunrise, Moon, Timer, Snowflake } from 'lucide-react';
 import Link from 'next/link';
 
 interface MaintenanceState {
@@ -34,6 +34,8 @@ interface LaunchCountdownState {
   allowDismiss: boolean;
 }
 
+type SeasonalThemeKey = 'default' | 'winter' | 'christmas' | 'new_year' | 'pongal' | 'auto';
+
 interface FullSettings {
   launchCountdown: LaunchCountdownState;
   announcementModal: Record<string, unknown>;
@@ -41,7 +43,22 @@ interface FullSettings {
   maintenanceBanner: MaintenanceState;
   morningBanner?: ScheduledBannerState;
   nightBanner?: ScheduledBannerState;
+  appTheme?: { activeTheme: SeasonalThemeKey };
 }
+
+const SEASONAL_THEMES: Array<{
+  key: SeasonalThemeKey;
+  label: string;
+  desc: string;
+  badge: string;
+}> = [
+  { key: 'default', label: 'Default Tropical', desc: 'Classic coconut forest & terracotta', badge: '🌴' },
+  { key: 'winter', label: 'Winter Frost', desc: 'Icy pine blue & falling snowflakes', badge: '❄️' },
+  { key: 'christmas', label: 'Christmas', desc: 'Holly green, crimson & snow', badge: '🎄' },
+  { key: 'new_year', label: 'New Year', desc: 'Midnight royal & golden sparkles', badge: '🎆' },
+  { key: 'pongal', label: 'Pongal / Sankranti', desc: 'Sugarcane green, turmeric & confetti', badge: '🌾' },
+  { key: 'auto', label: 'Auto by Calendar', desc: 'Switches automatically by festival dates', badge: '📅' },
+];
 
 const DEFAULT_COUNTDOWN: LaunchCountdownState = {
   enabled: false,
@@ -117,6 +134,8 @@ export default function AdminMaintenancePage() {
   const [morningForm, setMorningForm] = useState<ScheduledBannerState>(DEFAULT_MORNING_BANNER);
   const [nightForm, setNightForm] = useState<ScheduledBannerState>(DEFAULT_NIGHT_BANNER);
   const [countdownForm, setCountdownForm] = useState<LaunchCountdownState>(DEFAULT_COUNTDOWN);
+  const [activeTheme, setActiveTheme] = useState<SeasonalThemeKey>('default');
+  const [savingTheme, setSavingTheme] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -136,6 +155,7 @@ export default function AdminMaintenancePage() {
       setMorningForm({ ...DEFAULT_MORNING_BANNER, ...(s?.morningBanner || {}) });
       setNightForm({ ...DEFAULT_NIGHT_BANNER, ...(s?.nightBanner || {}) });
       setCountdownForm({ ...DEFAULT_COUNTDOWN, ...(s?.launchCountdown || {}) });
+      setActiveTheme((s?.appTheme?.activeTheme as SeasonalThemeKey) || 'default');
       setError('');
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -172,6 +192,36 @@ export default function AdminMaintenancePage() {
     setMorningForm({ ...DEFAULT_MORNING_BANNER, ...(data.settings?.morningBanner || morningForm) });
     setNightForm({ ...DEFAULT_NIGHT_BANNER, ...(data.settings?.nightBanner || nightForm) });
     setStatusMsg(msg);
+  };
+
+  const handleSelectTheme = async (themeKey: SeasonalThemeKey) => {
+    if (!fullSettings) return;
+    setSavingTheme(true);
+    setError('');
+    setStatusMsg('');
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...fullSettings,
+          appTheme: { activeTheme: themeKey },
+          launchCountdown: countdownForm,
+          maintenanceBanner: form,
+          morningBanner: morningForm,
+          nightBanner: nightForm,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save theme');
+      setFullSettings(data.settings);
+      setActiveTheme(themeKey);
+      setStatusMsg(`App seasonal theme switched to "${themeKey}" and synced!`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save theme');
+    } finally {
+      setSavingTheme(false);
+    }
   };
 
   const handleSaveCountdown = async (nextCountdown: LaunchCountdownState, customMsg?: string) => {
@@ -732,6 +782,55 @@ export default function AdminMaintenancePage() {
           <span>{savingCountdown ? 'Saving...' : 'Save Countdown Settings'}</span>
         </button>
       </form>
+
+      {/* Seasonal App Theme Switcher */}
+      <div
+        id="seasonal-theme"
+        className="bg-[#0b1911] border border-emerald-500/20 rounded-2xl p-6 space-y-4"
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <Snowflake className="w-5 h-5 text-sky-400" />
+              Seasonal App Theme (Winter, Christmas, New Year &amp; Pongal)
+            </h2>
+            <p className="text-xs text-neutral-400 mt-1">
+              Instantly change the Flutter app’s color palette, particles, and festive badge across all devices.
+            </p>
+          </div>
+          {savingTheme && <span className="text-xs text-emerald-400 font-semibold">Syncing...</span>}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {SEASONAL_THEMES.map((t) => {
+            const selected = activeTheme === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                disabled={savingTheme}
+                onClick={() => void handleSelectTheme(t.key)}
+                className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                  selected
+                    ? 'bg-emerald-500/15 border-emerald-400 shadow-lg shadow-emerald-500/10'
+                    : 'bg-[#07110b] border-white/10 hover:border-emerald-500/40'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xl">{t.badge}</span>
+                  {selected && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500 text-[#07110b] font-extrabold uppercase">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <div className="text-sm font-bold text-white mt-2">{t.label}</div>
+                <div className="text-xs text-neutral-400 mt-0.5">{t.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

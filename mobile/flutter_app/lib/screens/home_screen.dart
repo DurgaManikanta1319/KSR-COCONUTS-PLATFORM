@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/site_models.dart';
 import '../services/api_service.dart';
 import '../widgets/animated_widgets.dart';
 import '../widgets/festival_banner_popup.dart';
@@ -19,10 +20,18 @@ class HomeScreen extends StatelessWidget {
     final lang = state.language;
     final data = state.siteData;
     final featured = data.products.take(5).toList();
+    final seasonal = data.settings.resolveSeasonalTheme(DateTime.now());
+    final particleType = switch (seasonal) {
+      SeasonalTheme.winter => ParticleType.snow,
+      SeasonalTheme.christmas => ParticleType.snow,
+      SeasonalTheme.newYear => ParticleType.sparkles,
+      SeasonalTheme.pongal => ParticleType.confetti,
+      SeasonalTheme.standard => ParticleType.leaves,
+    };
 
     return Particles(
-      type: ParticleType.leaves,
-      count: 14,
+      type: particleType,
+      count: 16,
       child: RefreshIndicator(
         onRefresh: state.refreshSiteData,
         child: CustomScrollView(
@@ -244,7 +253,13 @@ class HomeScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                state.t('5:30 AM FARM HARVEST', 'ఉదయం 5:30 తాజా కోత'),
+                                switch (seasonal) {
+                                  SeasonalTheme.winter => state.t('❄️ WINTER HARVEST SPECIAL', '❄️ శీతాకాలపు తాజా పంట'),
+                                  SeasonalTheme.christmas => state.t('🎄 MERRY CHRISTMAS • FRESH HARVEST', '🎄 క్రిస్మస్ శుభాకాంక్షలు'),
+                                  SeasonalTheme.newYear => state.t('🎆 HAPPY NEW YEAR • 2027 HARVEST', '🎆 నూతన సంవత్సర శుభాకాంక్షలు'),
+                                  SeasonalTheme.pongal => state.t('🌾 HAPPY PONGAL & SANKRANTI', '🌾 సంక్రాంతి శుభాకాంక్షలు'),
+                                  SeasonalTheme.standard => state.t('5:30 AM FARM HARVEST', 'ఉదయం 5:30 తాజా కోత'),
+                                },
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 10,

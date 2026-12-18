@@ -251,6 +251,8 @@ class FestivalBanner {
   }
 }
 
+enum SeasonalTheme { standard, winter, christmas, newYear, pongal }
+
 class LaunchCountdown {
   final bool enabled;
   final String targetDate;
@@ -379,6 +381,7 @@ class SiteSettings {
   final ScheduledBanner nightBanner;
   final LaunchCountdown launchCountdown;
   final bool purlyEditPopupEnabled;
+  final String activeTheme;
 
   const SiteSettings({
     required this.whatsappPhone,
@@ -401,7 +404,31 @@ class SiteSettings {
     this.nightBanner = const ScheduledBanner.disabled(),
     this.launchCountdown = const LaunchCountdown.disabled(),
     this.purlyEditPopupEnabled = true,
+    this.activeTheme = 'default',
   });
+
+  SeasonalTheme resolveSeasonalTheme(DateTime now) {
+    switch (activeTheme) {
+      case 'winter':
+        return SeasonalTheme.winter;
+      case 'christmas':
+        return SeasonalTheme.christmas;
+      case 'new_year':
+        return SeasonalTheme.newYear;
+      case 'pongal':
+        return SeasonalTheme.pongal;
+      case 'auto':
+        final m = now.month;
+        final d = now.day;
+        if (m == 12 && d >= 20 && d <= 26) return SeasonalTheme.christmas;
+        if ((m == 12 && d >= 27) || (m == 1 && d <= 3)) return SeasonalTheme.newYear;
+        if (m == 1 && d >= 10 && d <= 18) return SeasonalTheme.pongal;
+        if (m == 12 || m == 1 || (m == 2 && d <= 15)) return SeasonalTheme.winter;
+        return SeasonalTheme.standard;
+      default:
+        return SeasonalTheme.standard;
+    }
+  }
 
   factory SiteSettings.fromJson(Map<String, dynamic> json) {
     final wa = (json['whatsapp'] as Map<String, dynamic>?) ?? {};
@@ -409,6 +436,7 @@ class SiteSettings {
     final ann = (json['announcementModal'] as Map<String, dynamic>?) ?? {};
     final maint = (json['maintenanceBanner'] as Map<String, dynamic>?) ?? {};
     final purly = (json['purlyEditPopup'] as Map<String, dynamic>?) ?? {};
+    final themeObj = (json['appTheme'] as Map<String, dynamic>?) ?? {};
     return SiteSettings(
       whatsappPhone: (wa['phoneNumber'] ?? '919989152333').toString(),
       whatsappGreeting: (wa['defaultGreeting'] ?? '🌴 KSR COCONUTS™').toString(),
@@ -430,6 +458,7 @@ class SiteSettings {
       nightBanner: ScheduledBanner.fromJson(json['nightBanner'] as Map<String, dynamic>?),
       launchCountdown: LaunchCountdown.fromJson(json['launchCountdown'] as Map<String, dynamic>?),
       purlyEditPopupEnabled: purly['enabled'] ?? true,
+      activeTheme: (themeObj['activeTheme'] ?? 'default').toString(),
     );
   }
 }

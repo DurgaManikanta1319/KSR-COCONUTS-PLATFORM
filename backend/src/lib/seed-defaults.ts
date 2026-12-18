@@ -9,6 +9,9 @@ export const DEFAULT_SITE_SETTINGS = {
     subtextEn: 'Dec 31 12:00 AM Midnight → Jan 1 New Year Launch',
     allowDismiss: true,
   },
+  appTheme: {
+    activeTheme: 'default' as 'default' | 'winter' | 'christmas' | 'new_year' | 'pongal' | 'auto',
+  },
   announcementModal: {
     enabled: true,
     titleEn: 'Fresh Harvest Season Is Live!',
