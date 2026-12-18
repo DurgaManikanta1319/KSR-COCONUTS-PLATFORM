@@ -44,6 +44,7 @@ interface FullSettings {
   morningBanner?: ScheduledBannerState;
   nightBanner?: ScheduledBannerState;
   appTheme?: { activeTheme: SeasonalThemeKey };
+  purlyEditPopup?: { enabled: boolean };
 }
 
 const SEASONAL_THEMES: Array<{
@@ -135,7 +136,9 @@ export default function AdminMaintenancePage() {
   const [nightForm, setNightForm] = useState<ScheduledBannerState>(DEFAULT_NIGHT_BANNER);
   const [countdownForm, setCountdownForm] = useState<LaunchCountdownState>(DEFAULT_COUNTDOWN);
   const [activeTheme, setActiveTheme] = useState<SeasonalThemeKey>('default');
+  const [purlyEditEnabled, setPurlyEditEnabled] = useState<boolean>(true);
   const [savingTheme, setSavingTheme] = useState(false);
+  const [savingPurly, setSavingPurly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -156,6 +159,7 @@ export default function AdminMaintenancePage() {
       setNightForm({ ...DEFAULT_NIGHT_BANNER, ...(s?.nightBanner || {}) });
       setCountdownForm({ ...DEFAULT_COUNTDOWN, ...(s?.launchCountdown || {}) });
       setActiveTheme((s?.appTheme?.activeTheme as SeasonalThemeKey) || 'default');
+      setPurlyEditEnabled(s?.purlyEditPopup?.enabled ?? true);
       setError('');
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -192,6 +196,42 @@ export default function AdminMaintenancePage() {
     setMorningForm({ ...DEFAULT_MORNING_BANNER, ...(data.settings?.morningBanner || morningForm) });
     setNightForm({ ...DEFAULT_NIGHT_BANNER, ...(data.settings?.nightBanner || nightForm) });
     setStatusMsg(msg);
+  };
+
+  const handleTogglePurlyEdit = async () => {
+    if (!fullSettings) return;
+    setSavingPurly(true);
+    setError('');
+    setStatusMsg('');
+    const nextEnabled = !purlyEditEnabled;
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...fullSettings,
+          purlyEditPopup: { enabled: nextEnabled },
+          appTheme: { activeTheme },
+          launchCountdown: countdownForm,
+          maintenanceBanner: form,
+          morningBanner: morningForm,
+          nightBanner: nightForm,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update PurlyEdit popup');
+      setFullSettings(data.settings);
+      setPurlyEditEnabled(nextEnabled);
+      setStatusMsg(
+        nextEnabled
+          ? 'PurlyEdit Agency startup popup turned ON in app.'
+          : 'PurlyEdit Agency startup popup turned OFF in app.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update PurlyEdit popup');
+    } finally {
+      setSavingPurly(false);
+    }
   };
 
   const handleSelectTheme = async (themeKey: SeasonalThemeKey) => {
@@ -830,6 +870,32 @@ export default function AdminMaintenancePage() {
             );
           })}
         </div>
+      </div>
+
+      {/* PurlyEdit Agency Startup Popup Toggle */}
+      <div className="bg-[#0b1911] border border-emerald-500/20 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-rose-400" />
+            PurlyEdit Agency Startup Popup
+          </h2>
+          <p className="text-xs text-neutral-400 mt-1">
+            Show or hide the “Designed by PurlyEdit Agency” popup when users launch the Flutter app.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={savingPurly}
+          onClick={() => void handleTogglePurlyEdit()}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors self-start sm:self-auto ${
+            purlyEditEnabled
+              ? 'bg-emerald-500 text-[#07110b] hover:bg-emerald-400'
+              : 'bg-white/10 text-neutral-200 hover:bg-white/15'
+          }`}
+        >
+          <Power className="w-3.5 h-3.5" />
+          <span>{savingPurly ? 'Saving...' : purlyEditEnabled ? 'Popup ON' : 'Popup OFF'}</span>
+        </button>
       </div>
     </div>
   );
