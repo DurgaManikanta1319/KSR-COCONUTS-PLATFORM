@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
+import '../services/sound_service.dart';
 import '../widgets/animated_widgets.dart';
 import '../widgets/festival_banner_popup.dart';
 import '../widgets/shared_widgets.dart';
@@ -143,13 +144,25 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               IconButton(
+                visualDensity: VisualDensity.compact,
                 onPressed: state.toggleTheme,
                 icon: Icon(
                   state.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                  size: 20,
+                  size: 19,
                 ),
               ),
-              const SizedBox(width: 4),
+              if (state.isLoggedIn)
+                IconButton(
+                  tooltip: state.t('Sign Out', 'లాగ్ అవుట్'),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _showSignOutSheet(context, state),
+                  icon: Icon(
+                    Icons.logout_rounded,
+                    size: 19,
+                    color: cs.secondary,
+                  ),
+                ),
+              const SizedBox(width: 2),
             ],
           ),
           SliverPadding(
@@ -793,6 +806,187 @@ class HomeScreen extends StatelessWidget {
       ),
     ),
     );
+  }
+
+  Future<void> _showSignOutSheet(BuildContext context, dynamic state) async {
+    SoundService.tap();
+    final tt = Theme.of(context).textTheme;
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return SizedBox(
+          height: MediaQuery.sizeOf(ctx).height * 0.88,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: CyberLeafSparkleBackground(
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.28),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 96,
+                                height: 96,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: const Color(0xFFE0B45A).withValues(alpha: 0.75),
+                                    width: 1.6,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.32),
+                                      blurRadius: 20,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Image.asset(
+                                  'assets/images/app_icon.png',
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(height: 22),
+                              Container(
+                                width: double.infinity,
+                                constraints: const BoxConstraints(maxWidth: 400),
+                                padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: const Color(0xFFA6F060).withValues(alpha: 0.38),
+                                    width: 1.2,
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      state.t('Logout?', 'లాగ్ అవుట్ చేయాలా?'),
+                                      style: tt.headlineMedium?.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      state.t(
+                                        'You will need to verify with an OTP on your next sign in.',
+                                        'తదుపరిసారి లాగిన్ అవ్వడానికి OTP ద్వారా ధృవీకరించాలి.',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.8),
+                                        fontSize: 13.5,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    PressScale(
+                                      child: Container(
+                                        width: double.infinity,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(14),
+                                          gradient: const LinearGradient(
+                                            colors: [Color(0xFF2A8A54), Color(0xFF46C97E)],
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFA6F060).withValues(alpha: 0.75),
+                                            width: 1.1,
+                                          ),
+                                        ),
+                                        child: Material(
+                                          color: Colors.transparent,
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(14),
+                                            onTap: () => Navigator.pop(ctx, true),
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(vertical: 14),
+                                              child: Center(
+                                                child: Text(
+                                                  state.t('Logout', 'లాగ్ అవుట్'),
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 15.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: PressScale(
+                                        child: OutlinedButton(
+                                          onPressed: () {
+                                            SoundService.tap();
+                                            Navigator.pop(ctx, false);
+                                          },
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Colors.white,
+                                            side: BorderSide(
+                                              color: Colors.white.withValues(alpha: 0.25),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(vertical: 14),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            state.t('Cancel', 'రద్దు'),
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      await state.logout();
+      await SoundService.signOut();
+    }
   }
 
   void _showNotificationsSheet(BuildContext context) {

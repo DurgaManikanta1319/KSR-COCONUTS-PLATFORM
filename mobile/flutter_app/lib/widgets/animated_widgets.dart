@@ -597,72 +597,76 @@ class _NeonBorderCardState extends State<NeonBorderCard>
     final boosted = widget.active || _hovered || _pressed;
     final bg = widget.backgroundColor ?? cs.surface;
 
+    final cardContent = AnimatedScale(
+      scale: _pressed ? 0.97 : (_hovered ? 1.01 : 1.0),
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOutCubic,
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, child) {
+          final angle = reducedMotion ? 0.4 : _ctrl.value * math.pi * 2;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: EdgeInsets.all(boosted ? widget.borderWidth + 0.6 : widget.borderWidth),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              gradient: SweepGradient(
+                transform: GradientRotation(angle),
+                colors: boosted
+                    ? const [
+                        Color(0xFFA7F45D),
+                        Color(0xFF42B877),
+                        Color(0xFFE5A952),
+                        Color(0xFF2D8A56),
+                        Color(0xFFA7F45D),
+                      ]
+                    : [
+                        const Color(0xFF2D8A56).withValues(alpha: 0.45),
+                        const Color(0xFFA7F45D).withValues(alpha: 0.55),
+                        const Color(0xFF143D2B).withValues(alpha: 0.35),
+                        const Color(0xFF42B877).withValues(alpha: 0.50),
+                        const Color(0xFF2D8A56).withValues(alpha: 0.45),
+                      ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFA7F45D).withValues(
+                    alpha: boosted ? 0.32 : 0.12,
+                  ),
+                  blurRadius: boosted ? 18 : 8,
+                  spreadRadius: boosted ? 1 : 0,
+                ),
+              ],
+            ),
+            child: Container(
+              padding: widget.padding,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(
+                  (widget.borderRadius - 1.5).clamp(4.0, 40.0),
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: child,
+            ),
+          );
+        },
+        child: widget.child,
+      ),
+    );
+
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _pressed ? 0.97 : (_hovered ? 1.01 : 1.0),
-          duration: const Duration(milliseconds: 140),
-          curve: Curves.easeOutCubic,
-          child: AnimatedBuilder(
-            animation: _ctrl,
-            builder: (context, child) {
-              final angle = reducedMotion ? 0.4 : _ctrl.value * math.pi * 2;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                padding: EdgeInsets.all(boosted ? widget.borderWidth + 0.6 : widget.borderWidth),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(widget.borderRadius),
-                  gradient: SweepGradient(
-                    transform: GradientRotation(angle),
-                    colors: boosted
-                        ? const [
-                            Color(0xFFA7F45D),
-                            Color(0xFF42B877),
-                            Color(0xFFE5A952),
-                            Color(0xFF2D8A56),
-                            Color(0xFFA7F45D),
-                          ]
-                        : [
-                            const Color(0xFF2D8A56).withValues(alpha: 0.45),
-                            const Color(0xFFA7F45D).withValues(alpha: 0.55),
-                            const Color(0xFF143D2B).withValues(alpha: 0.35),
-                            const Color(0xFF42B877).withValues(alpha: 0.50),
-                            const Color(0xFF2D8A56).withValues(alpha: 0.45),
-                          ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFA7F45D).withValues(
-                        alpha: boosted ? 0.32 : 0.12,
-                      ),
-                      blurRadius: boosted ? 18 : 8,
-                      spreadRadius: boosted ? 1 : 0,
-                    ),
-                  ],
-                ),
-                child: Container(
-                  padding: widget.padding,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(
-                      (widget.borderRadius - 1.5).clamp(4.0, 40.0),
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: child,
-                ),
-              );
-            },
-            child: widget.child,
-          ),
-        ),
-      ),
+      child: widget.onTap == null
+          ? cardContent
+          : GestureDetector(
+              onTapDown: (_) => setState(() => _pressed = true),
+              onTapUp: (_) => setState(() => _pressed = false),
+              onTapCancel: () => setState(() => _pressed = false),
+              onTap: widget.onTap,
+              child: cardContent,
+            ),
     );
   }
 }
@@ -834,4 +838,146 @@ class _NeonActionButtonState extends State<NeonActionButton>
       ),
     );
   }
+}
+
+/// Live animated deep-coconut-green background with cyber-net mesh,
+/// floating palm leaves, and twinkling sparkles.
+class CyberLeafSparkleBackground extends StatefulWidget {
+  final Widget child;
+
+  const CyberLeafSparkleBackground({super.key, required this.child});
+
+  @override
+  State<CyberLeafSparkleBackground> createState() =>
+      _CyberLeafSparkleBackgroundState();
+}
+
+class _CyberLeafSparkleBackgroundState
+    extends State<CyberLeafSparkleBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 16),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF0C2B1D),
+                Color(0xFF103524),
+                Color(0xFF0B2418),
+              ],
+            ),
+          ),
+        ),
+        if (!reducedMotion)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _CyberLeafSparklePainter(_ctrl),
+                ),
+              ),
+            ),
+          ),
+        widget.child,
+      ],
+    );
+  }
+}
+
+class _CyberLeafSparklePainter extends CustomPainter {
+  _CyberLeafSparklePainter(this.anim) : super(repaint: anim);
+
+  final Animation<double> anim;
+
+  static const _lime = Color(0xFFA6F060);
+  static const _gold = Color(0xFFE0B45A);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = anim.value;
+    final rng = math.Random(11);
+
+    // 1. Cyber-net mesh (drifting connected nodes)
+    final nodes = <Offset>[];
+    for (var i = 0; i < 14; i++) {
+      final bx = rng.nextDouble();
+      final by = rng.nextDouble();
+      final phase = rng.nextDouble() * math.pi * 2;
+      final nx = (bx + math.sin(t * math.pi * 2 + phase) * 0.05) * size.width;
+      final ny = (by + math.cos(t * math.pi * 2 + phase) * 0.04) * size.height;
+      nodes.add(Offset(nx, ny));
+    }
+
+    final linePaint = Paint()..strokeWidth = 0.8;
+    final maxDist = size.width * 0.34;
+    for (var i = 0; i < nodes.length; i++) {
+      for (var j = i + 1; j < nodes.length; j++) {
+        final d = (nodes[i] - nodes[j]).distance;
+        if (d < maxDist) {
+          final alpha = (1.0 - (d / maxDist)) * 0.14;
+          linePaint.color = _lime.withValues(alpha: alpha);
+          canvas.drawLine(nodes[i], nodes[j], linePaint);
+        }
+      }
+      canvas.drawCircle(
+        nodes[i],
+        2.0,
+        Paint()..color = _lime.withValues(alpha: 0.22),
+      );
+    }
+
+    // 2. Floating leaves
+    for (var i = 0; i < 14; i++) {
+      final x = rng.nextDouble() * size.width;
+      final start = rng.nextDouble();
+      final leafSize = 7.0 + rng.nextDouble() * 8.0;
+      final y = ((start + t) % 1.0) * (size.height + 60) - 30;
+      final sway = math.sin(t * 2 * math.pi * 2 + i);
+
+      canvas.save();
+      canvas.translate(x + sway * 22, y);
+      canvas.rotate(sway + i);
+      final path = Path()
+        ..moveTo(-leafSize, 0)
+        ..quadraticBezierTo(0, -leafSize * 0.55, leafSize, 0)
+        ..quadraticBezierTo(0, leafSize * 0.55, -leafSize, 0);
+      canvas.drawPath(path, Paint()..color = _lime.withValues(alpha: 0.18));
+      canvas.restore();
+    }
+
+    // 3. Twinkling sparkles
+    for (var i = 0; i < 14; i++) {
+      final sx = rng.nextDouble() * size.width;
+      final sy = rng.nextDouble() * size.height;
+      final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 6 + i * 1.3);
+      final r = 2.5 + pulse * 3.5;
+      final color = (i.isEven ? _gold : _lime).withValues(alpha: 0.18 + pulse * 0.35);
+      final p = Paint()
+        ..color = color
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(Offset(sx - r, sy), Offset(sx + r, sy), p);
+      canvas.drawLine(Offset(sx, sy - r), Offset(sx, sy + r), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CyberLeafSparklePainter oldDelegate) => false;
 }

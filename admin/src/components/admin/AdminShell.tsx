@@ -29,6 +29,8 @@ import {
   Bell,
   FileSpreadsheet,
   ShieldCheck,
+  Activity,
+  UserCheck,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -46,6 +48,8 @@ const NAV_ITEMS = [
   { href: '/admin/invoices', label: 'Invoices & Bills', icon: Receipt },
   { href: '/admin/payments', label: 'UPI Payments', icon: QrCode },
   { href: '/admin/reports', label: 'Reports & Finance', icon: FileSpreadsheet },
+  { href: '/admin/traffic', label: 'Traffic & Logins', icon: UserCheck },
+  { href: '/admin/monitoring', label: 'Monitoring', icon: Activity },
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/content', label: 'Site & Content', icon: SlidersHorizontal },
   { href: '/admin/inquiries', label: 'Enquiries & Support', icon: MessageSquare },

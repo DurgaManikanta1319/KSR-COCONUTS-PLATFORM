@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminAndDb } from '@/lib/admin-api';
 import { notifyResourceChanged, recordAuditLog } from '@/lib/site-sync';
+import { sendFcmPushNotification } from '@/lib/fcm';
 import { PushNotification } from '@/models/PushNotification';
 
 export async function GET() {
@@ -36,6 +37,13 @@ export async function POST(req: NextRequest) {
       sentBy: auth.session.email,
     });
 
+    const fcmResult = await sendFcmPushNotification({
+      title,
+      body: message,
+      type: created.type,
+      target: created.target,
+    });
+
     notifyResourceChanged('notifications', 'create');
     recordAuditLog({
       actorEmail: auth.session.email,
@@ -46,7 +54,7 @@ export async function POST(req: NextRequest) {
       summary: `Sent notification "${title}" to ${created.target}`,
     });
 
-    return NextResponse.json({ item: created }, { status: 201 });
+    return NextResponse.json({ item: created, fcm: fcmResult }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to send notification';
     return NextResponse.json({ error: message }, { status: 400 });

@@ -47,7 +47,12 @@ export default function AdminReportsPage() {
   useEffect(() => {
     const controller = new AbortController();
     void Promise.resolve().then(() => load(period, controller.signal));
-    return () => controller.abort();
+    const onSync = () => void load(period);
+    window.addEventListener('ksr:sync', onSync);
+    return () => {
+      controller.abort();
+      window.removeEventListener('ksr:sync', onSync);
+    };
   }, [period, load]);
 
   const exportCsv = () => {

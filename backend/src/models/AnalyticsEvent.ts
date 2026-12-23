@@ -5,7 +5,10 @@ export type AnalyticsEventType =
   | 'product_view'
   | 'whatsapp_click'
   | 'upi_open'
-  | 'inquiry_submit';
+  | 'inquiry_submit'
+  | 'app_login'
+  | 'app_order'
+  | 'app_error';
 
 export interface IAnalyticsEvent {
   type: AnalyticsEventType;
@@ -21,7 +24,16 @@ const AnalyticsEventSchema = new Schema<IAnalyticsEvent>(
   {
     type: {
       type: String,
-      enum: ['pageview', 'product_view', 'whatsapp_click', 'upi_open', 'inquiry_submit'],
+      enum: [
+        'pageview',
+        'product_view',
+        'whatsapp_click',
+        'upi_open',
+        'inquiry_submit',
+        'app_login',
+        'app_order',
+        'app_error',
+      ],
       default: 'pageview',
       index: true,
     },

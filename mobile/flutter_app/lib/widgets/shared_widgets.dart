@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/sound_service.dart';
 import '../state/app_state.dart';
 import 'animated_widgets.dart';
+import 'otp_guard_sheet.dart';
 
 class AppStateScope extends InheritedNotifier<AppState> {
   const AppStateScope({
@@ -380,15 +381,25 @@ Widget _infoChip(BuildContext context, IconData icon, String label) {
   );
 }
 
-void showUpiCheckoutSheet(
+Future<void> showUpiCheckoutSheet(
   BuildContext context, {
   required double amount,
   required String summaryLabel,
   required String primarySlug,
   required int totalQty,
   required VoidCallback onSuccessClear,
-}) {
+}) async {
   final state = AppStateScope.of(context);
+  final otpOk = await ensureOtpVerifiedForAction(
+    context,
+    actionTitle: state.t(
+      'Verify SIM OTP for UPI Payment',
+      'UPI చెల్లింపు కోసం SIM OTP ధృవీకరించండి',
+    ),
+    alwaysRequireOtp: true,
+  );
+  if (!otpOk || !context.mounted) return;
+
   final upiId = state.siteData.settings.upiId;
   final payeeName = state.siteData.settings.payeeName;
   final orderRef = 'KSR${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase, isMongoConfigured } from '@/lib/mongodb';
 import { PaymentOrder } from '@/models/PaymentOrder';
+import { Customer } from '@/models/Customer';
 import { SiteSettings } from '@/models/SiteSettings';
 import { Product } from '@/models/Product';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/seed-defaults';
@@ -82,6 +83,19 @@ export async function POST(req: NextRequest) {
       status: 'pending_verification',
       notes,
     });
+
+    if (created.customerPhone) {
+      await Customer.findOneAndUpdate(
+        { phone: created.customerPhone },
+        {
+          $set: { name: created.customerName },
+          $inc: { totalOrders: 1, totalSpent: totalAmount },
+          $setOnInsert: { phone: created.customerPhone, segment: 'retail' },
+        },
+        { upsert: true }
+      );
+      notifyResourceChanged('customers', 'update');
+    }
 
     notifyResourceChanged('payments', 'create');
 

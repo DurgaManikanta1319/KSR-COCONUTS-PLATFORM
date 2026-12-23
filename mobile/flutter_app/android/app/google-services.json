@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "885269547808",
+    "project_id": "ksr-coconuts",
+    "storage_bucket": "ksr-coconuts.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:885269547808:android:c66957ad4699edf6ec2545",
+        "android_client_info": {
+          "package_name": "com.ksrcoconuts.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOU8Xl4k7xyJKH3DP0Kxwkt9nTEDsmfsI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:885269547808:android:6b1624a1cd8469ccec2545",
+        "android_client_info": {
+          "package_name": "ksrcoconuts.online"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOU8Xl4k7xyJKH3DP0Kxwkt9nTEDsmfsI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

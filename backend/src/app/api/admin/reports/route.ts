@@ -3,6 +3,9 @@ import { requireAdminAndDb } from '@/lib/admin-api';
 import { Order } from '@/models/Order';
 import { PaymentOrder } from '@/models/PaymentOrder';
 import { Invoice } from '@/models/Invoice';
+import { Customer } from '@/models/Customer';
+import { LoginHistory } from '@/models/LoginHistory';
+import { AnalyticsEvent } from '@/models/AnalyticsEvent';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAdminAndDb();
@@ -16,11 +19,15 @@ export async function GET(req: NextRequest) {
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1), 0, 0, 0, 0)
     );
 
-    const [orders, payments, invoices] = await Promise.all([
-      Order.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean(),
-      PaymentOrder.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean(),
-      Invoice.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean(),
-    ]);
+    const [orders, payments, invoices, customerCount, loginCount, trafficCount] =
+      await Promise.all([
+        Order.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean(),
+        PaymentOrder.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean(),
+        Invoice.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).lean(),
+        Customer.countDocuments(),
+        LoginHistory.countDocuments({ createdAt: { $gte: since }, success: true }),
+        AnalyticsEvent.countDocuments({ createdAt: { $gte: since } }),
+      ]);
 
     const orderSummary = {
       total: orders.length,
@@ -68,6 +75,9 @@ export async function GET(req: NextRequest) {
       paymentSummary,
       invoiceTotal: invoices.reduce((s, i) => s + Number(i.grandTotal || 0), 0),
       invoiceCount: invoices.length,
+      customerCount,
+      loginCount,
+      trafficCount,
       productPerformance,
       orders,
       payments,

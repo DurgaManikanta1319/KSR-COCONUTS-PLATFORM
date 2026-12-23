@@ -69,7 +69,12 @@ export default function AdminCustomersPage() {
   useEffect(() => {
     const controller = new AbortController();
     void Promise.resolve().then(() => load(controller.signal));
-    return () => controller.abort();
+    const onSync = () => void load();
+    window.addEventListener('ksr:sync', onSync);
+    return () => {
+      controller.abort();
+      window.removeEventListener('ksr:sync', onSync);
+    };
   }, [load]);
 
   const handleSave = async (e: React.FormEvent) => {

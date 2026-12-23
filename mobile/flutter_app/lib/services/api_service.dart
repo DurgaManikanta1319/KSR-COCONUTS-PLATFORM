@@ -123,6 +123,93 @@ class ApiService {
     }
   }
 
+  Future<bool> recordCustomerLogin({
+    required String name,
+    required String phone,
+    required String authMethod,
+    required bool otpVerified,
+    bool success = true,
+    String reason = '',
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/customer-login');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'name': name,
+              'phone': phone,
+              'authMethod': authMethod,
+              'otpVerified': otpVerified,
+              'success': success,
+              'device': defaultTargetPlatform.name,
+              'reason': reason,
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+      return res.statusCode == 200 || res.statusCode == 201;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> submitOrder(OrderRecord order) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/orders');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'orderRef': order.orderRef,
+              'customerName': order.customerName,
+              'customerPhone': order.customerPhone,
+              'deliveryAddress': order.zoneName,
+              'paymentMethod': order.paymentMethod,
+              'totalAmount': order.totalAmount,
+              'items': order.items
+                  .map(
+                    (i) => {
+                      'slug': i.slug,
+                      'title': i.title,
+                      'quantity': i.quantity,
+                      'unitPrice': i.unitPrice,
+                    },
+                  )
+                  .toList(),
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+      return res.statusCode == 200 || res.statusCode == 201;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> registerFcmToken({
+    required String token,
+    String phone = '',
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/fcm-token');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'token': token,
+              'phone': phone,
+              'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+      return res.statusCode == 200 || res.statusCode == 201;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static String buildUpiUri({
     required String upiId,
     required String payeeName,

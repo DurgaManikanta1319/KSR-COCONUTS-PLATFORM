@@ -1,13 +1,23 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'screens/biometric_lock_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/phone_login_screen.dart';
 import 'screens/splash_screen.dart';
+import 'services/notification_service.dart';
+import 'services/permission_service.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 import 'widgets/shared_widgets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  } catch (_) {
+    // Ignore when Firebase is not configured
+  }
   runApp(const KsrCoconutsApp());
 }
 
@@ -20,12 +30,32 @@ class KsrCoconutsApp extends StatefulWidget {
   State<KsrCoconutsApp> createState() => _KsrCoconutsAppState();
 }
 
-class _KsrCoconutsAppState extends State<KsrCoconutsApp> {
+class _KsrCoconutsAppState extends State<KsrCoconutsApp>
+    with WidgetsBindingObserver {
   final AppState _appState = AppState();
   late bool _showSplash = !widget.skipSplash;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (!widget.skipSplash) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(PermissionService.requestAllStartupPermissions());
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_appState.checkInactivityTimeout());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _appState.dispose();
     super.dispose();
   }
@@ -69,10 +99,19 @@ class _KsrCoconutsAppState extends State<KsrCoconutsApp> {
                           key: const ValueKey('onboarding'),
                           onComplete: () => _appState.completeOnboarding(),
                         )
-                      : MainShell(
-                          key: const ValueKey('main'),
-                          showAgencyPopup: !widget.skipSplash,
-                        ),
+                      : (!widget.skipSplash && !_appState.isLoggedIn)
+                          ? PhoneLoginScreen(
+                              key: const ValueKey('login'),
+                              onVerified: () {},
+                            )
+                          : (!widget.skipSplash && _appState.needsBiometricUnlock)
+                              ? const BiometricLockScreen(
+                                  key: ValueKey('biometric_lock'),
+                                )
+                              : MainShell(
+                                  key: const ValueKey('main'),
+                                  showAgencyPopup: !widget.skipSplash,
+                                ),
             ),
           );
         },

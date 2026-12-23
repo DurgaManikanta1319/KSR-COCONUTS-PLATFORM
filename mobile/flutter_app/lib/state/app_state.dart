@@ -67,6 +67,26 @@ class AppState extends ChangeNotifier {
   String _customerAddress = '';
   String get customerAddress => _customerAddress;
 
+  static const Duration sessionInactivityLimit = Duration(hours: 48);
+
+  bool _isLoggedIn = false;
+  bool get isLoggedIn => _isLoggedIn;
+
+  bool _isOtpVerified = false;
+  bool get isOtpVerified => _isOtpVerified;
+
+  bool _biometricEnabled = true;
+  bool get biometricEnabled => _biometricEnabled;
+
+  bool _sessionUnlocked = false;
+  bool get sessionUnlocked => _sessionUnlocked;
+
+  bool get needsBiometricUnlock =>
+      _isLoggedIn && _biometricEnabled && !_sessionUnlocked;
+
+  DateTime? _lastActiveAt;
+  DateTime? get lastActiveAt => _lastActiveAt;
+
   final List<OrderRecord> _orders = [];
   List<OrderRecord> get orders => List.unmodifiable(_orders);
 
@@ -102,6 +122,14 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(prefs.getStringList('ksr_read_notif_ids') ?? []);
     unawaited(NotificationService.init());
+    unawaited(
+      NotificationService.initFcm(
+        onToken: (token) => api.registerFcmToken(
+          token: token,
+          phone: _customerPhone,
+        ),
+      ),
+    );
     final favs = prefs.getStringList('ksr_favorites') ?? [];
     _favoriteSlugs
       ..clear()
@@ -113,6 +141,31 @@ class AppState extends ChangeNotifier {
     _customerName = prefs.getString('ksr_cust_name') ?? '';
     _customerPhone = prefs.getString('ksr_cust_phone') ?? '';
     _customerAddress = prefs.getString('ksr_cust_address') ?? '';
+    _isLoggedIn = prefs.getBool('ksr_logged_in') ?? false;
+    _isOtpVerified = prefs.getBool('ksr_otp_verified') ?? _isLoggedIn;
+    _biometricEnabled = prefs.getBool('ksr_biometric_enabled') ?? true;
+    final lastActiveMs = prefs.getInt('ksr_last_active_ms');
+    _lastActiveAt = lastActiveMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(lastActiveMs)
+        : null;
+    if (_isLoggedIn && _lastActiveAt != null) {
+      final inactive = DateTime.now().difference(_lastActiveAt!);
+      if (inactive >= sessionInactivityLimit) {
+        _isLoggedIn = false;
+        _isOtpVerified = false;
+        _sessionUnlocked = false;
+        await prefs.setBool('ksr_logged_in', false);
+        await prefs.setBool('ksr_otp_verified', false);
+      }
+    }
+    if (_isLoggedIn) {
+      // Refresh activity timestamp when session is still within 48h window.
+      _lastActiveAt = DateTime.now();
+      await prefs.setInt(
+        'ksr_last_active_ms',
+        _lastActiveAt!.millisecondsSinceEpoch,
+      );
+    }
     _selectedZoneKey = prefs.getString('ksr_zone_key') ?? 'local';
     final savedOrders = prefs.getString('ksr_orders');
     if (savedOrders != null && savedOrders.isNotEmpty) {
@@ -312,6 +365,163 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> touchSessionActivity() async {
+    if (!_isLoggedIn) return;
+    _lastActiveAt = DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(
+      'ksr_last_active_ms',
+      _lastActiveAt!.millisecondsSinceEpoch,
+    );
+  }
+
+  /// Auto-logs out only when inactive for 48 hours or more.
+  Future<bool> checkInactivityTimeout({DateTime? now}) async {
+    if (!_isLoggedIn) return false;
+    final checkTime = now ?? DateTime.now();
+    if (_lastActiveAt != null &&
+        checkTime.difference(_lastActiveAt!) >= sessionInactivityLimit) {
+      await logout();
+      return true;
+    }
+    await touchSessionActivity();
+    return false;
+  }
+
+  Future<void> loginWithPhone({
+    required String name,
+    required String phone,
+  }) async {
+    _customerName = name.trim();
+    _customerPhone = phone.trim();
+    _isLoggedIn = true;
+    _isOtpVerified = true;
+    _sessionUnlocked = true;
+    _lastActiveAt = DateTime.now();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ksr_cust_name', _customerName);
+    await prefs.setString('ksr_cust_phone', _customerPhone);
+    await prefs.setBool('ksr_logged_in', true);
+    await prefs.setBool('ksr_otp_verified', true);
+    await prefs.setInt(
+      'ksr_last_active_ms',
+      _lastActiveAt!.millisecondsSinceEpoch,
+    );
+    unawaited(
+      api.recordCustomerLogin(
+        name: _customerName,
+        phone: _customerPhone,
+        authMethod: 'sim_otp',
+        otpVerified: true,
+      ),
+    );
+  }
+
+  Future<void> loginEmergency({
+    required String name,
+    required String phone,
+  }) async {
+    _customerName = name.trim();
+    _customerPhone = phone.trim();
+    _isLoggedIn = true;
+    _isOtpVerified = false;
+    _sessionUnlocked = true;
+    _lastActiveAt = DateTime.now();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ksr_cust_name', _customerName);
+    await prefs.setString('ksr_cust_phone', _customerPhone);
+    await prefs.setBool('ksr_logged_in', true);
+    await prefs.setBool('ksr_otp_verified', false);
+    await prefs.setInt(
+      'ksr_last_active_ms',
+      _lastActiveAt!.millisecondsSinceEpoch,
+    );
+    unawaited(
+      api.recordCustomerLogin(
+        name: _customerName,
+        phone: _customerPhone,
+        authMethod: 'emergency',
+        otpVerified: false,
+      ),
+    );
+  }
+
+  Future<void> markOtpVerified() async {
+    _isOtpVerified = true;
+    _lastActiveAt = DateTime.now();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_otp_verified', true);
+    await prefs.setInt(
+      'ksr_last_active_ms',
+      _lastActiveAt!.millisecondsSinceEpoch,
+    );
+    if (_customerPhone.isNotEmpty) {
+      unawaited(
+        api.recordCustomerLogin(
+          name: _customerName,
+          phone: _customerPhone,
+          authMethod: 'otp_guard',
+          otpVerified: true,
+        ),
+      );
+    }
+  }
+
+  Future<void> unlockSession() async {
+    _sessionUnlocked = true;
+    _lastActiveAt = DateTime.now();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(
+      'ksr_last_active_ms',
+      _lastActiveAt!.millisecondsSinceEpoch,
+    );
+    if (_customerPhone.isNotEmpty) {
+      unawaited(
+        api.recordCustomerLogin(
+          name: _customerName,
+          phone: _customerPhone,
+          authMethod: 'biometric',
+          otpVerified: _isOtpVerified,
+        ),
+      );
+    }
+  }
+
+  Future<void> setBiometricEnabled(bool enabled) async {
+    _biometricEnabled = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_biometric_enabled', enabled);
+  }
+
+  Future<void> logout() async {
+    final prevName = _customerName;
+    final prevPhone = _customerPhone;
+    _isLoggedIn = false;
+    _isOtpVerified = false;
+    _sessionUnlocked = false;
+    _lastActiveAt = null;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_logged_in', false);
+    await prefs.setBool('ksr_otp_verified', false);
+    await prefs.remove('ksr_last_active_ms');
+    if (prevPhone.isNotEmpty) {
+      unawaited(
+        api.recordCustomerLogin(
+          name: prevName,
+          phone: prevPhone,
+          authMethod: 'logout',
+          otpVerified: false,
+        ),
+      );
+    }
+  }
+
   DeliveryZone? get currentZone {
     if (_siteData.deliveryZones.isEmpty) return null;
     return _siteData.deliveryZones.firstWhere(
@@ -427,6 +637,7 @@ class AppState extends ChangeNotifier {
       'ksr_orders',
       jsonEncode(_orders.map((o) => o.toJson()).toList()),
     );
+    unawaited(api.submitOrder(order));
   }
 
   void reorderFrom(OrderRecord order) {

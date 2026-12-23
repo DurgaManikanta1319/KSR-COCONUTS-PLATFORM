@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../widgets/animated_widgets.dart';
+import '../widgets/otp_guard_sheet.dart';
 import '../widgets/shared_widgets.dart';
 
 class WholesaleScreen extends StatefulWidget {
@@ -427,6 +428,14 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
                                 );
                                 return;
                               }
+                              final otpOk = await ensureOtpVerifiedForAction(
+                                context,
+                                actionTitle: state.t(
+                                  'Verify SIM OTP for Bulk Order',
+                                  'బల్క్ ఆర్డర్ కోసం SIM OTP ధృవీకరించండి',
+                                ),
+                              );
+                              if (!otpOk || !mounted) return;
                               setState(() => _submitting = true);
                               await state.saveCustomerProfile(
                                 name: _nameCtrl.text,
