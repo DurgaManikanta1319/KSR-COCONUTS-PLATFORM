@@ -15,15 +15,31 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
+import AdminMessagesPage from '../messages/page';
 
 interface NotificationDoc {
   _id: string;
   title: string;
   message: string;
   target: 'all' | 'website' | 'app';
-  type: 'promo' | 'price_drop' | 'order' | 'general';
+  type: 'promo' | 'price_drop' | 'order' | 'general' | 'festival';
   sentBy?: string;
   createdAt: string;
+}
+
+interface LibraryTemplate {
+  _id: string;
+  category: string;
+  trigger: string;
+  title: string;
+  message: string;
+  notificationType: NotificationDoc['type'];
+  target: NotificationDoc['target'];
+}
+
+interface LibraryCategory {
+  id: string;
+  label: string;
 }
 
 const QUICK_TEMPLATES: Array<{
@@ -64,7 +80,11 @@ const QUICK_TEMPLATES: Array<{
 ];
 
 export default function AdminNotificationsPage() {
+  const [activeTab, setActiveTab] = useState<'push' | 'library'>('push');
   const [items, setItems] = useState<NotificationDoc[]>([]);
+  const [libraryItems, setLibraryItems] = useState<LibraryTemplate[]>([]);
+  const [libraryCategories, setLibraryCategories] = useState<LibraryCategory[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
 
@@ -80,8 +100,13 @@ export default function AdminNotificationsPage() {
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
-      const data = await apiFetch<{ items: NotificationDoc[] }>('/api/admin/notifications', { signal });
+      const [data, msgData] = await Promise.all([
+        apiFetch<{ items: NotificationDoc[] }>('/api/admin/notifications', { signal }),
+        apiFetch<{ items: LibraryTemplate[]; categories: LibraryCategory[] }>('/api/admin/messages', { signal }).catch(() => ({ items: [], categories: [] })),
+      ]);
       setItems(data.items || []);
+      setLibraryItems(msgData.items || []);
+      setLibraryCategories(msgData.categories || []);
       setError('');
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -174,6 +199,33 @@ export default function AdminNotificationsPage() {
         </button>
       </div>
 
+      <div className="flex gap-2 border-b border-white/10 pb-2">
+        <button
+          onClick={() => setActiveTab('push')}
+          className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
+            activeTab === 'push'
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+              : 'text-neutral-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          Send Android Push &amp; History
+        </button>
+        <button
+          onClick={() => setActiveTab('library')}
+          className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
+            activeTab === 'library'
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+              : 'text-neutral-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          Message Library &amp; Auto-Alerts
+        </button>
+      </div>
+
+      {activeTab === 'library' ? (
+        <AdminMessagesPage />
+      ) : (
+        <>
       {error && (
         <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-300">
           {error}
@@ -224,6 +276,45 @@ export default function AdminNotificationsPage() {
               ))}
             </div>
           </div>
+
+          {/* Message Library Dropdown */}
+          {libraryItems.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-neutral-300 mb-1.5">
+                Choose from Message Library ({libraryItems.length} templates)
+              </label>
+              <select
+                value={selectedTemplateId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedTemplateId(id);
+                  const found = libraryItems.find((m) => m._id === id);
+                  if (found) {
+                    setTitle(found.title);
+                    setMessage(found.message);
+                    setType(found.notificationType || 'general');
+                    setTarget(found.target || 'all');
+                  }
+                }}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#07110b] border border-emerald-500/20 text-sm text-white focus:outline-none focus:border-emerald-400"
+              >
+                <option value="">-- Select a predefined or custom message --</option>
+                {libraryCategories.map((cat) => {
+                  const groupItems = libraryItems.filter((m) => m.category === cat.id);
+                  if (groupItems.length === 0) return null;
+                  return (
+                    <optgroup key={cat.id} label={cat.label}>
+                      {groupItems.map((m) => (
+                        <option key={m._id} value={m._id}>
+                          {m.trigger} — {m.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1.5">
@@ -279,6 +370,7 @@ export default function AdminNotificationsPage() {
                 className="w-full px-3 py-2.5 rounded-xl bg-[#07110b] border border-emerald-500/20 text-sm text-white focus:outline-none focus:border-emerald-400"
               >
                 <option value="promo">Promo / Offer</option>
+                <option value="festival">Festival Greeting</option>
                 <option value="price_drop">Price Drop</option>
                 <option value="order">Order / Dispatch</option>
                 <option value="general">General / Harvest</option>
@@ -399,6 +491,8 @@ export default function AdminNotificationsPage() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { FAQ } from '@/models/FAQ';
 import { FestivalBanner } from '@/models/FestivalBanner';
 import { Coupon } from '@/models/Coupon';
 import { PushNotification } from '@/models/PushNotification';
+import { runAutoNotificationDispatcher } from '@/messaging/auto-dispatcher';
 import {
   DEFAULT_SITE_SETTINGS,
   DEFAULT_PRODUCTS,
@@ -62,6 +63,7 @@ export async function GET(req: NextRequest) {
 
   try {
     await connectToDatabase();
+    await runAutoNotificationDispatcher();
     const [settings, products, deliveryZones, galleryItems, reviews, faqs, festivalBanners, coupons, notifications] =
       await Promise.all([
         SiteSettings.findOne({ key: 'default' }).lean(),
@@ -72,7 +74,7 @@ export async function GET(req: NextRequest) {
         FAQ.find({ isActive: true }).sort({ sortOrder: 1, createdAt: 1 }).lean(),
         FestivalBanner.find({ isActive: true }).sort({ sortOrder: 1, createdAt: -1 }).lean(),
         Coupon.find({ isActive: true }).sort({ createdAt: -1 }).lean(),
-        PushNotification.find().sort({ createdAt: -1 }).limit(10).lean(),
+        PushNotification.find({ status: { $ne: 'scheduled' } }).sort({ createdAt: -1 }).limit(10).lean(),
       ]);
 
     const payload = {

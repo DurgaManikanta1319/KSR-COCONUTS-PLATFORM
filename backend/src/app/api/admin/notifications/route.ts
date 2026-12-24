@@ -3,13 +3,15 @@ import { requireAdminAndDb } from '@/lib/admin-api';
 import { notifyResourceChanged, recordAuditLog } from '@/lib/site-sync';
 import { sendFcmPushNotification } from '@/lib/fcm';
 import { PushNotification } from '@/models/PushNotification';
+import { runAutoNotificationDispatcher } from '@/messaging/auto-dispatcher';
 
 export async function GET() {
   const auth = await requireAdminAndDb();
   if (!auth.ok) return auth.response;
 
   try {
-    const items = await PushNotification.find().sort({ createdAt: -1 }).limit(50).lean();
+    await runAutoNotificationDispatcher(true);
+    const items = await PushNotification.find().sort({ createdAt: -1 }).limit(80).lean();
     return NextResponse.json({ items });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to load notifications';
@@ -29,22 +31,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Title and message are required' }, { status: 400 });
     }
 
+    const scheduledAt = body.scheduledAt ? new Date(String(body.scheduledAt)) : null;
+    const isFuture =
+      scheduledAt && !Number.isNaN(scheduledAt.getTime()) && scheduledAt > new Date();
+
     const created = await PushNotification.create({
       title,
       message,
       target: body.target || 'all',
       type: body.type || 'promo',
+      category: String(body.category || ''),
+      trigger: String(body.trigger || ''),
+      status: isFuture ? 'scheduled' : 'sent',
+      scheduledAt: isFuture ? scheduledAt : null,
       sentBy: auth.session.email,
     });
 
-    const fcmResult = await sendFcmPushNotification({
-      title,
-      body: message,
-      type: created.type,
-      target: created.target,
-    });
+    const fcmResult = isFuture
+      ? null
+      : await sendFcmPushNotification({
+          title,
+          body: message,
+          type: created.type,
+          target: created.target,
+        });
 
-    notifyResourceChanged('notifications', 'create');
+    if (!isFuture) {
+      notifyResourceChanged('notifications', 'create');
+    }
     recordAuditLog({
       actorEmail: auth.session.email,
       actorRole: auth.session.role,

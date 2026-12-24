@@ -24,14 +24,35 @@ export interface FestivalBannerItem {
   sortOrder: number;
 }
 
+export interface PushNotificationItem {
+  _id?: string;
+  title: string;
+  message: string;
+  target: 'all' | 'website' | 'app';
+  type: string;
+  createdAt?: string;
+}
+
+export interface TeamShowcaseConfig {
+  purlyTitle: string;
+  purlySubtitle: string;
+  purlyMembers: Array<{ name: string; role: string; badge?: string; bio?: string }>;
+  qaHeading: string;
+  qaSubheading: string;
+  qaTagline: string;
+  qaMotto: string;
+  qaMembers: Array<{ name: string; badge?: string; role: string; description: string }>;
+}
+
 export interface SiteDataState {
-  settings: typeof DEFAULT_SITE_SETTINGS;
+  settings: typeof DEFAULT_SITE_SETTINGS & { teamShowcase?: TeamShowcaseConfig };
   products: typeof DEFAULT_PRODUCTS;
   deliveryZones: typeof DEFAULT_DELIVERY_ZONES;
   galleryItems: typeof DEFAULT_GALLERY_ITEMS;
   reviews: typeof DEFAULT_REVIEWS;
   faqs: typeof DEFAULT_FAQS;
   festivalBanners: FestivalBannerItem[];
+  notifications: PushNotificationItem[];
 }
 
 const DEFAULT_SITE_DATA: SiteDataState = {
@@ -42,6 +63,7 @@ const DEFAULT_SITE_DATA: SiteDataState = {
   reviews: DEFAULT_REVIEWS,
   faqs: DEFAULT_FAQS,
   festivalBanners: [],
+  notifications: [],
 };
 
 type Theme = 'light' | 'dark';
@@ -111,6 +133,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             reviews: data.reviews || DEFAULT_REVIEWS,
             faqs: data.faqs || DEFAULT_FAQS,
             festivalBanners: data.festivalBanners || [],
+            notifications: data.notifications || [],
           });
         })
         .catch(() => {

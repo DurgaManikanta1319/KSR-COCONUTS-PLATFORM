@@ -11,19 +11,18 @@ class ApiService {
   String baseUrl;
   String? _adminCookie;
   int? lastSyncVersion;
+  String? lastRawSiteDataJson;
+  bool lastFetchSucceeded = false;
 
   bool get isAdminLoggedIn => _adminCookie != null && _adminCookie!.isNotEmpty;
 
   ApiService({String? baseUrl})
-      : baseUrl = baseUrl ??
-            (kReleaseMode
-                ? 'https://www.ksrcoconuts.online'
-                : 'http://localhost:3000');
+      : baseUrl = baseUrl ?? 'https://www.ksrcoconuts.online';
 
   Future<int?> fetchSyncVersion() async {
     try {
       final uri = Uri.parse('$baseUrl/api/public/version');
-      final res = await http.get(uri).timeout(const Duration(seconds: 3));
+      final res = await http.get(uri).timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
         final v = decoded['version'];
@@ -35,20 +34,43 @@ class ApiService {
     return null;
   }
 
-  Future<SiteData> fetchSiteData() async {
-    try {
-      final uri = Uri.parse('$baseUrl/api/public/site-data');
-      final res = await http.get(uri).timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-        final v = decoded['version'];
-        if (v is int) lastSyncVersion = v;
-        return SiteData.fromJson(decoded);
+  /// Fetches live site data with cold-start retry & backoff.
+  /// Returns null if the backend could not be reached after retries.
+  Future<SiteData?> fetchLiveSiteData() async {
+    const timeouts = [
+      Duration(seconds: 10),
+      Duration(seconds: 15),
+      Duration(seconds: 15),
+    ];
+    final uri = Uri.parse('$baseUrl/api/public/site-data');
+
+    for (var attempt = 0; attempt < timeouts.length; attempt++) {
+      try {
+        final res = await http.get(uri).timeout(timeouts[attempt]);
+        if (res.statusCode == 200) {
+          final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+          final v = decoded['version'];
+          if (v is int) lastSyncVersion = v;
+          lastRawSiteDataJson = res.body;
+          lastFetchSucceeded = true;
+          return SiteData.fromJson(decoded);
+        }
+        if (res.statusCode != 502 && res.statusCode != 503 && res.statusCode != 504) {
+          break;
+        }
+      } catch (_) {
+        // Backend may be waking up from cold start; retry after short delay.
       }
-    } catch (_) {
-      // Graceful offline/local fallback
+      if (attempt < timeouts.length - 1) {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+      }
     }
-    return SeedData.defaultSiteData();
+    lastFetchSucceeded = false;
+    return null;
+  }
+
+  Future<SiteData> fetchSiteData() async {
+    return (await fetchLiveSiteData()) ?? SeedData.defaultSiteData();
   }
 
   Future<bool> submitInquiry({

@@ -92,6 +92,13 @@ class AppState extends ChangeNotifier {
 
   final Set<String> _seenNotifIds = {};
   final Set<String> _readNotifIds = {};
+  AppNotification? _pendingPopupNotification;
+  AppNotification? get pendingPopupNotification => _pendingPopupNotification;
+
+  void clearPendingPopupNotification() {
+    _pendingPopupNotification = null;
+    notifyListeners();
+  }
 
   List<AppNotification> get appNotifications => _siteData.notifications
       .where((n) => n.target == 'all' || n.target == 'app')
@@ -138,6 +145,13 @@ class AppState extends ChangeNotifier {
     if (savedUrl != null && savedUrl.isNotEmpty) {
       api.baseUrl = savedUrl;
     }
+    final cachedSiteJson = prefs.getString('ksr_cached_site_data');
+    if (cachedSiteJson != null && cachedSiteJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(cachedSiteJson) as Map<String, dynamic>;
+        _siteData = SiteData.fromJson(decoded);
+      } catch (_) {}
+    }
     _customerName = prefs.getString('ksr_cust_name') ?? '';
     _customerPhone = prefs.getString('ksr_cust_phone') ?? '';
     _customerAddress = prefs.getString('ksr_cust_address') ?? '';
@@ -182,10 +196,11 @@ class AppState extends ChangeNotifier {
   }
 
   Timer? _syncTimer;
+  Timer? _retryTimer;
 
   void _startSyncTimer() {
     _syncTimer?.cancel();
-    _syncTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+    _syncTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       unawaited(syncIfStale());
     });
   }
@@ -194,24 +209,41 @@ class AppState extends ChangeNotifier {
     final remoteVersion = await api.fetchSyncVersion();
     if (remoteVersion != null && remoteVersion != api.lastSyncVersion) {
       await refreshSiteData();
+    } else if (!api.lastFetchSucceeded) {
+      await refreshSiteData();
     }
   }
 
   @override
   void dispose() {
     _syncTimer?.cancel();
+    _retryTimer?.cancel();
     super.dispose();
   }
 
   Future<void> refreshSiteData() async {
     _isLoading = true;
     notifyListeners();
-    _siteData = await api.fetchSiteData();
-    if (_siteData.deliveryZones.isNotEmpty &&
-        !_siteData.deliveryZones.any((z) => z.key == _selectedZoneKey)) {
-      _selectedZoneKey = _siteData.deliveryZones.first.key;
+    final live = await api.fetchLiveSiteData();
+    if (live != null) {
+      _retryTimer?.cancel();
+      _siteData = live;
+      if (_siteData.deliveryZones.isNotEmpty &&
+          !_siteData.deliveryZones.any((z) => z.key == _selectedZoneKey)) {
+        _selectedZoneKey = _siteData.deliveryZones.first.key;
+      }
+      if (api.lastRawSiteDataJson != null) {
+        final prefs = await SharedPreferences.getInstance();
+        unawaited(prefs.setString('ksr_cached_site_data', api.lastRawSiteDataJson!));
+      }
+      await _dispatchNewAdminNotifications();
+    } else {
+      // Cold-start fallback: schedule automatic retry in 2.5s so user doesn't need manual refresh.
+      _retryTimer?.cancel();
+      _retryTimer = Timer(const Duration(milliseconds: 2500), () {
+        unawaited(refreshSiteData());
+      });
     }
-    await _dispatchNewAdminNotifications();
     _isLoading = false;
     notifyListeners();
   }
@@ -241,6 +273,7 @@ class AppState extends ChangeNotifier {
       _seenNotifIds.add(notif.id);
       if (_isNotifTypeEnabled(notif.type)) {
         pushedAny = true;
+        _pendingPopupNotification ??= notif;
         await NotificationService.showInstantNotification(
           id: notif.id.hashCode & 0x7fffffff,
           title: notif.title,

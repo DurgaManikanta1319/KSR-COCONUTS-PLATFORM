@@ -39,11 +39,13 @@ class FarmScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const KsrImage(
-                  path: 'assets/images/ksr_founder.png',
+                KsrImage(
+                  path: data.settings.aboutFounderImage.isNotEmpty
+                      ? data.settings.aboutFounderImage
+                      : 'assets/images/ksr_founder.png',
                   width: 82,
                   height: 98,
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -57,7 +59,7 @@ class FarmScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          state.t('ETHAKOTA HERITAGE', 'ఈతకోట వారసత్వం'),
+                          state.t(data.settings.aboutBadgeEn, data.settings.aboutBadgeTe),
                           style: TextStyle(
                             color: cs.primary,
                             fontSize: 10,
@@ -67,15 +69,12 @@ class FarmScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        state.t('KSR Coconuts™ Story', 'KSR కోకోనట్స్ కథ'),
+                        state.t(data.settings.aboutTitleEn, data.settings.aboutTitleTe),
                         style: tt.titleLarge,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        state.t(
-                          'Three generations of coastal Godavari palm cultivation—delivering pure, chemical-free coconuts directly from our family orchards.',
-                          'తూర్పు గోదావరి తీరప్రాంతంలో మూడు తరాల కొబ్బరి సాగు అనుభవంతో నేరుగా తోట నుండి తాజా ఉత్పత్తులు.',
-                        ),
+                        state.t(data.settings.aboutStoryEn, data.settings.aboutStoryTe),
                         style: tt.bodySmall?.copyWith(height: 1.4),
                       ),
                     ],
@@ -85,12 +84,13 @@ class FarmScreen extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 22),
-          Text(state.t('Orchard Gallery', 'తోట చిత్రాలు'), style: tt.titleLarge),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 155,
-            child: ListView.separated(
+          if (data.settings.showGallery && data.galleryItems.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            Text(state.t('Orchard Gallery', 'తోట చిత్రాలు'), style: tt.titleLarge),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 155,
+              child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: data.galleryItems.length,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
@@ -188,57 +188,62 @@ class FarmScreen extends StatelessWidget {
                 );
               },
             ),
-          ),
-
-          const SizedBox(height: 22),
-          Text(state.t('Delivery Zones & Rates', 'డెలివరీ ప్రాంతాలు & ధరలు'), style: tt.titleLarge),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: cs.outline),
             ),
-            child: Column(
-              children: data.deliveryZones.map((z) {
-                return ListTile(
-                  leading: Icon(Icons.local_shipping_outlined, color: cs.primary),
-                  title: Text(z.name.of(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  subtitle: Text('${z.distance} • ${z.timeRange} • Free ≥ ${z.freeQty} pcs',
-                      style: const TextStyle(fontSize: 12)),
-                  trailing: Text(
-                    '₹${z.baseFee}',
-                    style: TextStyle(fontWeight: FontWeight.w800, color: cs.secondary),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
+          ],
 
-          const SizedBox(height: 22),
-          Text(state.t('Frequently Asked Questions', 'తరచుగా అడిగే ప్రశ్నలు'), style: tt.titleLarge),
-          const SizedBox(height: 10),
-          ...data.faqs.map((f) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
+          if (data.settings.showDelivery) ...[
+            const SizedBox(height: 22),
+            Text(state.t('Delivery Zones & Rates', 'డెలివరీ ప్రాంతాలు & ధరలు'), style: tt.titleLarge),
+            const SizedBox(height: 10),
+            Container(
               decoration: BoxDecoration(
                 color: cs.surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: cs.outline),
               ),
-              child: ExpansionTile(
-                shape: const Border(),
-                title: Text(
-                  f.question.of(lang),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                children: [
-                  Text(f.answer.of(lang), style: tt.bodyMedium?.copyWith(height: 1.45)),
-                ],
+              child: Column(
+                children: data.deliveryZones.map((z) {
+                  return ListTile(
+                    leading: Icon(Icons.local_shipping_outlined, color: cs.primary),
+                    title: Text(z.name.of(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    subtitle: Text('${z.distance} • ${z.timeRange} • Free ≥ ${z.freeQty} pcs',
+                        style: const TextStyle(fontSize: 12)),
+                    trailing: Text(
+                      '₹${z.baseFee}',
+                      style: TextStyle(fontWeight: FontWeight.w800, color: cs.secondary),
+                    ),
+                  );
+                }).toList(),
               ),
-            );
-          }),
+            ),
+          ],
+
+          if (data.settings.showFaq && data.faqs.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            Text(state.t('Frequently Asked Questions', 'తరచుగా అడిగే ప్రశ్నలు'), style: tt.titleLarge),
+            const SizedBox(height: 10),
+            ...data.faqs.map((f) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: cs.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: cs.outline),
+                ),
+                child: ExpansionTile(
+                  shape: const Border(),
+                  title: Text(
+                    f.question.of(lang),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  children: [
+                    Text(f.answer.of(lang), style: tt.bodyMedium?.copyWith(height: 1.45)),
+                  ],
+                ),
+              );
+            }),
+          ],
 
           const SizedBox(height: 22),
           Text(state.t('App Settings & Contact', 'యాప్ సెట్టింగ్స్ & సంప్రదింపు'), style: tt.titleLarge),
@@ -337,8 +342,16 @@ class FarmScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.phone_rounded),
                   title: Text(state.t('Call KSR Farm Desk', 'ఫోన్ చేయండి')),
-                  subtitle: Text('+${data.settings.whatsappPhone}'),
-                  onTap: () => ApiService.callPhone('+${data.settings.whatsappPhone}'),
+                  subtitle: Text('${data.settings.contactPhone} • ${data.settings.contactHours}'),
+                  onTap: () => ApiService.callPhone(data.settings.contactPhone),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.location_on_outlined),
+                  title: Text(state.t('Orchard Address', 'తోట చిరునామా')),
+                  subtitle: Text(
+                    '${state.t(data.settings.contactAddressEn, data.settings.contactAddressTe)}\n${data.settings.contactEmail}',
+                  ),
                 ),
                 const Divider(height: 1),
                 ListTile(

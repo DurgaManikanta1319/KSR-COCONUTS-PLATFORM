@@ -21,6 +21,7 @@ import { Footer } from '@/components/Footer';
 import dynamic from 'next/dynamic';
 import { FloatingActions } from '@/components/FloatingActions';
 import { AnnouncementModal } from '@/components/AnnouncementModal';
+import { LiveNotificationPopup } from '@/components/LiveNotificationPopup';
 import { MaintenanceBanner } from '@/components/MaintenanceBanner';
 import { FestivalBanner } from '@/components/FestivalBanner';
 import { LaunchCountdown, shouldShowLaunch } from '@/components/LaunchCountdown';
@@ -72,6 +73,9 @@ export default function Home() {
 
           {/* Announcement Modal Popup */}
           <AnnouncementModal isOpen={showAnnouncement} onClose={() => setShowAnnouncement(false)} />
+
+          {/* Live Admin Push Notification Popup */}
+          <LiveNotificationPopup />
 
           {/* Transparent Glass Sticky Navbar */}
           <Navbar />

@@ -382,6 +382,27 @@ class SiteSettings {
   final LaunchCountdown launchCountdown;
   final bool purlyEditPopupEnabled;
   final String activeTheme;
+  final String aboutFounderImage;
+  final String aboutBadgeEn;
+  final String aboutBadgeTe;
+  final String aboutTitleEn;
+  final String aboutTitleTe;
+  final String aboutStoryEn;
+  final String aboutStoryTe;
+  final String contactPhone;
+  final String contactEmail;
+  final String contactAddressEn;
+  final String contactAddressTe;
+  final String contactHours;
+  final String privacyPolicy;
+  final String termsOfService;
+  final String refundPolicy;
+  final bool showDelivery;
+  final bool showGallery;
+  final bool showFaq;
+  final bool showReviews;
+  final AppUpdateConfig appUpdate;
+  final TeamShowcaseConfig teamShowcase;
 
   const SiteSettings({
     required this.whatsappPhone,
@@ -405,6 +426,27 @@ class SiteSettings {
     this.launchCountdown = const LaunchCountdown.disabled(),
     this.purlyEditPopupEnabled = true,
     this.activeTheme = 'default',
+    this.aboutFounderImage = '',
+    this.aboutBadgeEn = 'ETHAKOTA HERITAGE',
+    this.aboutBadgeTe = 'ఈతకోట వారసత్వం',
+    this.aboutTitleEn = 'KSR Coconuts™ Story',
+    this.aboutTitleTe = 'KSR కోకోనట్స్ కథ',
+    this.aboutStoryEn = 'Three generations of coastal Godavari palm cultivation—delivering pure, chemical-free coconuts directly from our family orchards.',
+    this.aboutStoryTe = 'తూర్పు గోదావరి తీరప్రాంతంలో మూడు తరాల కొబ్బరి సాగు అనుభవంతో నేరుగా తోట నుండి తాజా ఉత్పత్తులు.',
+    this.contactPhone = '+91 9989152333',
+    this.contactEmail = 'ksrcoconuts@gmail.com',
+    this.contactAddressEn = 'Ethakota, East Godavari, AP - 533238',
+    this.contactAddressTe = 'ఈతకోట, తూర్పు గోదావరి, ఆంధ్రప్రదేశ్ - 533238',
+    this.contactHours = '6:00 AM – 8:00 PM (Daily)',
+    this.privacyPolicy = '',
+    this.termsOfService = '',
+    this.refundPolicy = '',
+    this.showDelivery = true,
+    this.showGallery = true,
+    this.showFaq = true,
+    this.showReviews = true,
+    this.appUpdate = const AppUpdateConfig.disabled(),
+    this.teamShowcase = const TeamShowcaseConfig.defaults(),
   });
 
   SeasonalTheme resolveSeasonalTheme(DateTime now) {
@@ -437,6 +479,10 @@ class SiteSettings {
     final maint = (json['maintenanceBanner'] as Map<String, dynamic>?) ?? {};
     final purly = (json['purlyEditPopup'] as Map<String, dynamic>?) ?? {};
     final themeObj = (json['appTheme'] as Map<String, dynamic>?) ?? {};
+    final about = (json['aboutUs'] as Map<String, dynamic>?) ?? {};
+    final contact = (json['contactInfo'] as Map<String, dynamic>?) ?? {};
+    final legal = (json['legalPages'] as Map<String, dynamic>?) ?? {};
+    final sections = (json['homepageSections'] as Map<String, dynamic>?) ?? {};
     return SiteSettings(
       whatsappPhone: (wa['phoneNumber'] ?? '919989152333').toString(),
       whatsappGreeting: (wa['defaultGreeting'] ?? '🌴 KSR COCONUTS™').toString(),
@@ -459,6 +505,273 @@ class SiteSettings {
       launchCountdown: LaunchCountdown.fromJson(json['launchCountdown'] as Map<String, dynamic>?),
       purlyEditPopupEnabled: purly['enabled'] ?? true,
       activeTheme: (themeObj['activeTheme'] ?? 'default').toString(),
+      aboutFounderImage: (about['founderImage'] ?? '').toString(),
+      aboutBadgeEn: (about['badgeEn'] ?? 'ETHAKOTA HERITAGE').toString().isNotEmpty
+          ? (about['badgeEn'] ?? '').toString()
+          : 'ETHAKOTA HERITAGE',
+      aboutBadgeTe: (about['badgeTe'] ?? 'ఈతకోట వారసత్వం').toString().isNotEmpty
+          ? (about['badgeTe'] ?? '').toString()
+          : 'ఈతకోట వారసత్వం',
+      aboutTitleEn: (about['titleEn'] ?? '').toString().isNotEmpty
+          ? about['titleEn'].toString()
+          : 'KSR Coconuts™ Story',
+      aboutTitleTe: (about['titleTe'] ?? '').toString().isNotEmpty
+          ? about['titleTe'].toString()
+          : 'KSR కోకోనట్స్ కథ',
+      aboutStoryEn: (about['storyEn'] ?? '').toString().isNotEmpty
+          ? about['storyEn'].toString()
+          : 'Three generations of coastal Godavari palm cultivation—delivering pure, chemical-free coconuts directly from our family orchards.',
+      aboutStoryTe: (about['storyTe'] ?? '').toString().isNotEmpty
+          ? about['storyTe'].toString()
+          : 'తూర్పు గోదావరి తీరప్రాంతంలో మూడు తరాల కొబ్బరి సాగు అనుభవంతో నేరుగా తోట నుండి తాజా ఉత్పత్తులు.',
+      contactPhone: (contact['phone'] ?? '+91 9989152333').toString(),
+      contactEmail: (contact['email'] ?? 'ksrcoconuts@gmail.com').toString(),
+      contactAddressEn: (contact['addressEn'] ?? 'Ethakota, East Godavari, AP - 533238').toString(),
+      contactAddressTe: (contact['addressTe'] ?? 'ఈతకోట, తూర్పు గోదావరి, ఆంధ్రప్రదేశ్ - 533238').toString(),
+      contactHours: (contact['hours'] ?? '6:00 AM – 8:00 PM (Daily)').toString(),
+      privacyPolicy: (legal['privacyPolicy'] ?? '').toString(),
+      termsOfService: (legal['termsOfService'] ?? '').toString(),
+      refundPolicy: (legal['refundPolicy'] ?? '').toString(),
+      showDelivery: sections['showDelivery'] ?? true,
+      showGallery: sections['showGallery'] ?? true,
+      showFaq: sections['showFaq'] ?? true,
+      showReviews: sections['showReviews'] ?? true,
+      appUpdate: AppUpdateConfig.fromJson(json['appUpdate'] as Map<String, dynamic>?),
+      teamShowcase: TeamShowcaseConfig.fromJson(json['teamShowcase'] as Map<String, dynamic>?),
+    );
+  }
+}
+
+class AppUpdateConfig {
+  final bool enabled;
+  final String latestVersion;
+  final bool forceUpdate;
+  final String titleEn;
+  final String titleTe;
+  final String messageEn;
+  final String messageTe;
+  final String ctaEn;
+  final String ctaTe;
+  final String storeUrl;
+
+  const AppUpdateConfig({
+    required this.enabled,
+    required this.latestVersion,
+    required this.forceUpdate,
+    required this.titleEn,
+    required this.titleTe,
+    required this.messageEn,
+    required this.messageTe,
+    required this.ctaEn,
+    required this.ctaTe,
+    required this.storeUrl,
+  });
+
+  const AppUpdateConfig.disabled()
+      : enabled = false,
+        latestVersion = '1.0.4',
+        forceUpdate = false,
+        titleEn = 'New App Update Available!',
+        titleTe = 'కొత్త యాప్ అప్‌డేట్ సిద్ధంగా ఉంది!',
+        messageEn = 'Update to the latest version for new features and faster checkout.',
+        messageTe = 'కొత్త ఫీచర్ల కోసం యాప్‌ను అప్‌డేట్ చేయండి.',
+        ctaEn = 'Update Now',
+        ctaTe = 'ఇప్పుడే అప్‌డేట్ చేయండి',
+        storeUrl = 'https://play.google.com/store/apps/details?id=com.ksrcoconuts.app';
+
+  factory AppUpdateConfig.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const AppUpdateConfig.disabled();
+    return AppUpdateConfig(
+      enabled: json['enabled'] == true,
+      latestVersion: (json['latestVersion'] ?? '1.0.4').toString(),
+      forceUpdate: json['forceUpdate'] == true,
+      titleEn: (json['titleEn'] ?? 'New App Update Available!').toString(),
+      titleTe: (json['titleTe'] ?? 'కొత్త యాప్ అప్‌డేట్ సిద్ధంగా ఉంది!').toString(),
+      messageEn: (json['messageEn'] ?? 'Update to the latest version for new features and faster checkout.').toString(),
+      messageTe: (json['messageTe'] ?? 'కొత్త ఫీచర్ల కోసం యాప్‌ను అప్‌డేట్ చేయండి.').toString(),
+      ctaEn: (json['ctaEn'] ?? 'Update Now').toString(),
+      ctaTe: (json['ctaTe'] ?? 'ఇప్పుడే అప్‌డేట్ చేయండి').toString(),
+      storeUrl: (json['storeUrl'] ?? 'https://play.google.com/store/apps/details?id=com.ksrcoconuts.app').toString(),
+    );
+  }
+}
+
+class PurlyMember {
+  final String name;
+  final String role;
+  final String badge;
+  final String bio;
+  final String photoUrl;
+
+  const PurlyMember({
+    required this.name,
+    required this.role,
+    this.badge = '',
+    this.bio = '',
+    this.photoUrl = '',
+  });
+
+  factory PurlyMember.fromJson(Map<String, dynamic> json) => PurlyMember(
+        name: (json['name'] ?? '').toString(),
+        role: (json['role'] ?? '').toString(),
+        badge: (json['badge'] ?? '').toString(),
+        bio: (json['bio'] ?? '').toString(),
+        photoUrl: (json['photoUrl'] ?? '').toString(),
+      );
+}
+
+class QaTeamMember {
+  final String name;
+  final String badge;
+  final String role;
+  final String description;
+  final String photoUrl;
+
+  const QaTeamMember({
+    required this.name,
+    this.badge = '',
+    required this.role,
+    required this.description,
+    this.photoUrl = '',
+  });
+
+  factory QaTeamMember.fromJson(Map<String, dynamic> json) => QaTeamMember(
+        name: (json['name'] ?? '').toString(),
+        badge: (json['badge'] ?? '').toString(),
+        role: (json['role'] ?? '').toString(),
+        description: (json['description'] ?? '').toString(),
+        photoUrl: (json['photoUrl'] ?? '').toString(),
+      );
+}
+
+class TeamShowcaseConfig {
+  final String purlyTitle;
+  final String purlySubtitle;
+  final List<PurlyMember> purlyMembers;
+  final String qaHeading;
+  final String qaSubheading;
+  final String qaTagline;
+  final String qaMotto;
+  final List<QaTeamMember> qaMembers;
+
+  const TeamShowcaseConfig({
+    required this.purlyTitle,
+    required this.purlySubtitle,
+    required this.purlyMembers,
+    required this.qaHeading,
+    required this.qaSubheading,
+    required this.qaTagline,
+    required this.qaMotto,
+    required this.qaMembers,
+  });
+
+  static const List<PurlyMember> defaultPurlyMembers = [
+    PurlyMember(
+      name: 'K. MANIKANTA',
+      role: 'App Developer',
+      badge: 'Lead Developer',
+      bio: 'Lead developer of the KSR Coconuts™ Flutter App, Admin Command Center, and live MongoDB sync.',
+      photoUrl: 'assets/images/team/manikanta.jpg',
+    ),
+    PurlyMember(
+      name: 'B. NAGAMANI SHANKAR',
+      role: 'Founder of Purly Edit',
+      badge: 'Founder',
+      bio: 'Founder & Creative Director of PurlyEdit Studio — leading brand strategy and digital product craft.',
+      photoUrl: 'assets/images/team/shankar.jpg',
+    ),
+    PurlyMember(
+      name: 'P. KARTHIK',
+      role: 'PurlyEdit Team',
+      badge: 'Team',
+      bio: 'Core contributor at PurlyEdit Studio supporting product testing, creative assets, and release quality.',
+      photoUrl: 'assets/images/team/pkarthik.jpg',
+    ),
+    PurlyMember(
+      name: 'Dara Sai Vybhav',
+      role: 'PurlyEdit Team',
+      badge: 'Team',
+      bio: 'Core contributor at PurlyEdit Studio supporting product development, media, and user experience.',
+      photoUrl: 'assets/images/team/vybhav.jpg',
+    ),
+  ];
+
+  static const List<QaTeamMember> defaultQaMembers = [
+    QaTeamMember(
+      name: 'HEMANTH KRISHNA VARDHAN',
+      badge: 'Senior Member',
+      role: 'Senior QA & Testing Lead',
+      description: 'Leads testing activities, coordinates the testing team, reviews critical bugs and validates application readiness.',
+      photoUrl: 'assets/images/team/hemanth.jpg',
+    ),
+    QaTeamMember(
+      name: 'N. HARINI',
+      badge: 'Core Member',
+      role: 'Core QA & Quality Assurance Analyst',
+      description: 'Handles feature testing, identifies issues, evaluates app quality and verifies improvements.',
+      photoUrl: 'assets/images/team/harini.png',
+    ),
+    QaTeamMember(
+      name: 'N. HARI VENKATESH',
+      role: 'Functional & Regression Testing Analyst',
+      description: 'Tests app functionality, checks existing features after updates and reports technical issues.',
+      photoUrl: 'assets/images/team/harivenkatesh.jpg',
+    ),
+    QaTeamMember(
+      name: 'A. VEENA MADHURI',
+      role: 'UI/UX Testing & Test Documentation Analyst',
+      description: 'Evaluates interface usability, checks screen layouts, maintains test observations and documents testing results.',
+    ),
+    QaTeamMember(
+      name: 'PANDRUVADA KARTHIK',
+      role: 'Bug Detection & User Experience Testing Analyst',
+      description: 'Identifies bugs, verifies fixes, tests user journeys and suggests improvements based on app usage.',
+    ),
+  ];
+
+  const TeamShowcaseConfig.defaults()
+      : purlyTitle = 'App Contributors – The Team Behind KSR Coconuts App',
+        purlySubtitle = 'PURLY EDIT STUDIO',
+        purlyMembers = defaultPurlyMembers,
+        qaHeading = 'KSR COCONUTS',
+        qaSubheading = 'APP TESTING & QUALITY ASSURANCE CORE TEAM',
+        qaTagline = 'Testing • Innovation • Quality • Reliability',
+        qaMotto = 'Every Detail Tested. Every Experience Improved.',
+        qaMembers = defaultQaMembers;
+
+  factory TeamShowcaseConfig.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const TeamShowcaseConfig.defaults();
+    final rawPurly = (json['purlyMembers'] as List?)
+            ?.map((e) => PurlyMember.fromJson(e as Map<String, dynamic>))
+            .where((m) => m.name.isNotEmpty)
+            .toList() ??
+        const [];
+    final rawQa = (json['qaMembers'] as List?)
+            ?.map((e) => QaTeamMember.fromJson(e as Map<String, dynamic>))
+            .where((m) => m.name.isNotEmpty)
+            .toList() ??
+        const [];
+    return TeamShowcaseConfig(
+      purlyTitle: (json['purlyTitle'] ?? '').toString().isNotEmpty
+          ? json['purlyTitle'].toString()
+          : 'App Contributors – The Team Behind KSR Coconuts App',
+      purlySubtitle: (json['purlySubtitle'] ?? '').toString().isNotEmpty
+          ? json['purlySubtitle'].toString()
+          : 'PURLY EDIT STUDIO',
+      purlyMembers: rawPurly.isNotEmpty ? rawPurly : defaultPurlyMembers,
+      qaHeading: (json['qaHeading'] ?? '').toString().isNotEmpty
+          ? json['qaHeading'].toString()
+          : 'KSR COCONUTS',
+      qaSubheading: (json['qaSubheading'] ?? '').toString().isNotEmpty
+          ? json['qaSubheading'].toString()
+          : 'APP TESTING & QUALITY ASSURANCE CORE TEAM',
+      qaTagline: (json['qaTagline'] ?? '').toString().isNotEmpty
+          ? json['qaTagline'].toString()
+          : 'Testing • Innovation • Quality • Reliability',
+      qaMotto: (json['qaMotto'] ?? '').toString().isNotEmpty
+          ? json['qaMotto'].toString()
+          : 'Every Detail Tested. Every Experience Improved.',
+      qaMembers: rawQa.isNotEmpty ? rawQa : defaultQaMembers,
     );
   }
 }

@@ -71,6 +71,9 @@ export interface ISiteSettings {
     showFaq: boolean;
   };
   aboutUs?: {
+    founderImage?: string;
+    badgeEn?: string;
+    badgeTe?: string;
     titleEn: string;
     titleTe: string;
     storyEn: string;
@@ -87,6 +90,28 @@ export interface ISiteSettings {
     privacyPolicy: string;
     termsOfService: string;
     refundPolicy: string;
+  };
+  appUpdate?: {
+    enabled: boolean;
+    latestVersion: string;
+    forceUpdate: boolean;
+    titleEn: string;
+    titleTe: string;
+    messageEn: string;
+    messageTe: string;
+    ctaEn: string;
+    ctaTe: string;
+    storeUrl: string;
+  };
+  teamShowcase?: {
+    purlyTitle: string;
+    purlySubtitle: string;
+    purlyMembers: Array<{ name: string; role: string; badge?: string; bio?: string; photoUrl?: string }>;
+    qaHeading: string;
+    qaSubheading: string;
+    qaTagline: string;
+    qaMotto: string;
+    qaMembers: Array<{ name: string; badge?: string; role: string; description: string; photoUrl?: string }>;
   };
   updatedAt?: Date;
 }
@@ -188,6 +213,9 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       showFaq: { type: Boolean, default: true },
     },
     aboutUs: {
+      founderImage: { type: String, default: '' },
+      badgeEn: { type: String, default: 'ETHAKOTA HERITAGE' },
+      badgeTe: { type: String, default: 'ఈతకోట వారసత్వం' },
       titleEn: { type: String, default: 'From Ethakota Groves to Your Doorstep' },
       titleTe: { type: String, default: 'ఈతకోట తోటల నుండి మీ ఇంటి వరకు' },
       storyEn: {
@@ -225,6 +253,95 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
     purlyEditPopup: {
       enabled: { type: Boolean, default: true },
     },
+    appUpdate: {
+      enabled: { type: Boolean, default: false },
+      latestVersion: { type: String, default: '1.0.4' },
+      forceUpdate: { type: Boolean, default: false },
+      titleEn: { type: String, default: 'New App Update Available!' },
+      titleTe: { type: String, default: 'కొత్త యాప్ అప్‌డేట్ సిద్ధంగా ఉంది!' },
+      messageEn: {
+        type: String,
+        default: 'Update to the latest version for new features, faster checkout, and fresh improvements.',
+      },
+      messageTe: {
+        type: String,
+        default: 'కొత్త ఫీచర్లు మరియు వేగవంతమైన ఆర్డర్ల కోసం దయచేసి యాప్‌ను అప్‌డేట్ చేయండి.',
+      },
+      ctaEn: { type: String, default: 'Update Now' },
+      ctaTe: { type: String, default: 'ఇప్పుడే అప్‌డేట్ చేయండి' },
+      storeUrl: {
+        type: String,
+        default: 'https://play.google.com/store/apps/details?id=com.ksrcoconuts.app',
+      },
+    },
+    teamShowcase: {
+      purlyTitle: { type: String, default: 'App Contributors – The Team Behind KSR Coconuts App' },
+      purlySubtitle: { type: String, default: 'PURLY EDIT STUDIO' },
+      purlyMembers: {
+        type: [
+          {
+            name: { type: String, required: true },
+            role: { type: String, default: '' },
+            badge: { type: String, default: '' },
+            bio: { type: String, default: '' },
+            photoUrl: { type: String, default: '' },
+          },
+        ],
+        default: [
+          { name: 'K. MANIKANTA', role: 'App Developer', badge: 'Lead Developer', bio: 'Lead developer of the KSR Coconuts™ Flutter App, Admin Command Center, and live MongoDB sync.' },
+          { name: 'B. NAGAMANI SHANKAR', role: 'Founder of Purly Edit', badge: 'Founder', bio: 'Founder & Creative Director of PurlyEdit Studio.' },
+          { name: 'P. KARTHIK', role: 'PurlyEdit Team', badge: 'Team', bio: 'Core contributor at PurlyEdit Studio.' },
+          { name: 'Dara Sai Vybhav', role: 'PurlyEdit Team', badge: 'Team', bio: 'Core contributor at PurlyEdit Studio.' },
+        ],
+      },
+      qaHeading: { type: String, default: 'KSR COCONUTS' },
+      qaSubheading: { type: String, default: 'APP TESTING & QUALITY ASSURANCE CORE TEAM' },
+      qaTagline: { type: String, default: 'Testing • Innovation • Quality • Reliability' },
+      qaMotto: { type: String, default: 'Every Detail Tested. Every Experience Improved.' },
+      qaMembers: {
+        type: [
+          {
+            name: { type: String, required: true },
+            badge: { type: String, default: '' },
+            role: { type: String, default: '' },
+            description: { type: String, default: '' },
+            photoUrl: { type: String, default: '' },
+          },
+        ],
+        default: [
+          {
+            name: 'HEMANTH KRISHNA VARDHAN',
+            badge: 'Senior Member',
+            role: 'Senior QA & Testing Lead',
+            description: 'Leads testing activities, coordinates the testing team, reviews critical bugs and validates application readiness.',
+          },
+          {
+            name: 'N. HARINI',
+            badge: 'Core Member',
+            role: 'Core QA & Quality Assurance Analyst',
+            description: 'Handles feature testing, identifies issues, evaluates app quality and verifies improvements.',
+          },
+          {
+            name: 'N. HARI VENKATESH',
+            badge: '',
+            role: 'Functional & Regression Testing Analyst',
+            description: 'Tests app functionality, checks existing features after updates and reports technical issues.',
+          },
+          {
+            name: 'A. VEENA MADHURI',
+            badge: '',
+            role: 'UI/UX Testing & Test Documentation Analyst',
+            description: 'Evaluates interface usability, checks screen layouts, maintains test observations and documents testing results.',
+          },
+          {
+            name: 'PANDRUVADA KARTHIK',
+            badge: '',
+            role: 'Bug Detection & User Experience Testing Analyst',
+            description: 'Identifies bugs, verifies fixes, tests user journeys and suggests improvements based on app usage.',
+          },
+        ],
+      },
+    },
   },
   { timestamps: true }
 );
@@ -234,7 +351,9 @@ if (
   (!mongoose.models.SiteSettings.schema.path('maintenanceBanner.enabled') ||
     !mongoose.models.SiteSettings.schema.path('upi.upiId') ||
     !mongoose.models.SiteSettings.schema.path('legalPages.privacyPolicy') ||
-    !mongoose.models.SiteSettings.schema.path('purlyEditPopup.enabled'))
+    !mongoose.models.SiteSettings.schema.path('purlyEditPopup.enabled') ||
+    !mongoose.models.SiteSettings.schema.path('appUpdate.enabled') ||
+    !mongoose.models.SiteSettings.schema.path('teamShowcase.qaHeading'))
 ) {
   delete mongoose.models.SiteSettings;
 }

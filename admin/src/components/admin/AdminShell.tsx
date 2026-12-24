@@ -31,6 +31,7 @@ import {
   ShieldCheck,
   Activity,
   UserCheck,
+  MessagesSquare,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -42,6 +43,7 @@ const NAV_ITEMS = [
   { href: '/admin/customers', label: 'Customers', icon: Users },
   { href: '/admin/delivery', label: 'Delivery Zones', icon: Truck },
   { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
+  { href: '/admin/messages', label: 'Message Library', icon: MessagesSquare },
   { href: '/admin/notifications', label: 'Notifications & Alerts', icon: Bell },
   { href: '/admin/festivals', label: 'Festivals & Banners', icon: Sparkles },
   { href: '/admin/gallery', label: 'Gallery', icon: ImageIcon },

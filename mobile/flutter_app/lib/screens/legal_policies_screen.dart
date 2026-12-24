@@ -170,9 +170,33 @@ class _LegalPoliciesScreenState extends State<LegalPoliciesScreen> {
                             tt: tt,
                           ),
                           const Divider(height: 22, color: Color(0xFFE5EFE0)),
-                          if (_tab == 0) ..._privacySections(),
-                          if (_tab == 1) ..._termsSections(),
-                          if (_tab == 2) ..._deliveryRefundSections(),
+                          if (_tab == 0)
+                            ...(state.siteData.settings.privacyPolicy.trim().isNotEmpty
+                                ? [
+                                    Text(
+                                      state.siteData.settings.privacyPolicy.trim(),
+                                      style: const TextStyle(fontSize: 13.5, height: 1.55, color: Color(0xFF1F2B1D)),
+                                    ),
+                                  ]
+                                : _privacySections()),
+                          if (_tab == 1)
+                            ...(state.siteData.settings.termsOfService.trim().isNotEmpty
+                                ? [
+                                    Text(
+                                      state.siteData.settings.termsOfService.trim(),
+                                      style: const TextStyle(fontSize: 13.5, height: 1.55, color: Color(0xFF1F2B1D)),
+                                    ),
+                                  ]
+                                : _termsSections()),
+                          if (_tab == 2)
+                            ...(state.siteData.settings.refundPolicy.trim().isNotEmpty
+                                ? [
+                                    Text(
+                                      state.siteData.settings.refundPolicy.trim(),
+                                      style: const TextStyle(fontSize: 13.5, height: 1.55, color: Color(0xFF1F2B1D)),
+                                    ),
+                                  ]
+                                : _deliveryRefundSections()),
                           const SizedBox(height: 12),
                           // Contact Pill Strip
                           Container(
@@ -192,14 +216,14 @@ class _LegalPoliciesScreenState extends State<LegalPoliciesScreen> {
                                     state.siteData.settings.whatsappPhone,
                                     'Hello KSR Coconuts, I have a question regarding your policies.',
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.email_rounded, size: 16, color: _forestGreen),
-                                      SizedBox(width: 6),
+                                      const Icon(Icons.email_rounded, size: 16, color: _forestGreen),
+                                      const SizedBox(width: 6),
                                       Text(
-                                        'ksrcoconuts@gmail.com',
-                                        style: TextStyle(
+                                        state.siteData.settings.contactEmail,
+                                        style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 12.5,
                                           color: Color(0xFF1F2B1D),
@@ -209,15 +233,15 @@ class _LegalPoliciesScreenState extends State<LegalPoliciesScreen> {
                                   ),
                                 ),
                                 InkWell(
-                                  onTap: () => ApiService.callPhone('+919989152333'),
-                                  child: const Row(
+                                  onTap: () => ApiService.callPhone(state.siteData.settings.contactPhone),
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.call_rounded, size: 16, color: _forestGreen),
-                                      SizedBox(width: 6),
+                                      const Icon(Icons.call_rounded, size: 16, color: _forestGreen),
+                                      const SizedBox(width: 6),
                                       Text(
-                                        '9989152333',
-                                        style: TextStyle(
+                                        state.siteData.settings.contactPhone,
+                                        style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 12.5,
                                           color: Color(0xFF1F2B1D),

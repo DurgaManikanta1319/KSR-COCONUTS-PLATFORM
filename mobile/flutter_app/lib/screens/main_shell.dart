@@ -12,6 +12,7 @@ import 'catalog_screen.dart';
 import 'cart_screen.dart';
 import 'farm_screen.dart';
 import 'home_screen.dart';
+import 'team_screen.dart';
 import 'wholesale_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -94,6 +95,55 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
     } else if (!countdown.enabled) {
       _countdownShownThisSession = false;
+    }
+
+    final pendingNotif = state.pendingPopupNotification;
+    if (pendingNotif != null) {
+      state.clearPendingPopupNotification();
+      _popupActive = true;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) {
+          final cs = Theme.of(ctx).colorScheme;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: cs.primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.notifications_active_rounded, color: cs.primary, size: 22),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    pendingNotif.title,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+            content: Text(
+              pendingNotif.message,
+              style: const TextStyle(fontSize: 14, height: 1.45),
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () {
+                  state.markNotificationsRead();
+                  Navigator.pop(ctx);
+                },
+                child: const Text('Got it'),
+              ),
+            ],
+          );
+        },
+      );
+      _popupActive = false;
+      if (!mounted) return;
     }
 
     final banners = state.siteData.festivalBanners;
@@ -357,6 +407,7 @@ class _MainShellState extends State<MainShell> {
       const CartScreen(),
       const WholesaleScreen(),
       const FarmScreen(),
+      const TeamScreen(),
     ];
 
     final showMiniCart =
@@ -497,6 +548,11 @@ class _MainShellState extends State<MainShell> {
             icon: const Icon(Icons.eco_outlined),
             selectedIcon: Icon(Icons.eco_rounded, color: cs.primary),
             label: state.t('Farm', 'తోట'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups_rounded, color: cs.primary),
+            label: state.t('Team', 'బృందం'),
           ),
         ],
       ),

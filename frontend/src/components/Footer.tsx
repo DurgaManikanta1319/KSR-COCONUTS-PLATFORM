@@ -2,13 +2,103 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '@/context/AppContext';
-import { Mail, Phone, MapPin, Send, QrCode } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, QrCode, Sparkles, Code2, Crown, X, ExternalLink } from 'lucide-react';
+
+interface ContributorInfo {
+  name: string;
+  role: string;
+  bio: string;
+  badge: string;
+  kind?: 'purly' | 'qa';
+}
+
+const CONTRIBUTORS: ContributorInfo[] = [
+  {
+    name: 'K. MANIKANTA',
+    role: 'App Developer',
+    badge: 'Lead Developer',
+    bio: 'Architected & engineered the KSR Coconuts™ Official Android/Flutter App, Admin Command Center, live MongoDB sync, and brand web experience.',
+  },
+  {
+    name: 'B. NAGAMANI SHANKAR',
+    role: 'Founder of Purly Edit',
+    badge: 'Founder',
+    bio: 'Founder & Creative Director of PurlyEdit Studio — leading brand strategy, visual direction, and digital product excellence.',
+  },
+  {
+    name: 'P. KARTHIK',
+    role: 'Team Contributor',
+    badge: 'PurlyEdit Team',
+    bio: 'Core contributor at PurlyEdit Studio supporting product testing, creative assets, and release quality.',
+  },
+  {
+    name: 'DARA SAI VYBHAV ',
+    role: 'Team Contributor',
+    badge: 'PurlyEdit Team',
+    bio: 'Core contributor at PurlyEdit Studio supporting product development, media, and user experience.',
+  },
+];
 
 export const Footer: React.FC = () => {
-  const { t } = useApp();
+  const { t, siteData } = useApp();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [selectedContributor, setSelectedContributor] = useState<ContributorInfo | null>(null);
+
+  const teamShowcase = siteData.settings.teamShowcase;
+  const purlyTitle = teamShowcase?.purlyTitle || 'App Contributors – The Team Behind KSR Coconuts App';
+  const purlySubtitle = teamShowcase?.purlySubtitle || 'PURLY EDIT STUDIO';
+  const purlyList: ContributorInfo[] =
+    teamShowcase?.purlyMembers && teamShowcase.purlyMembers.length > 0
+      ? teamShowcase.purlyMembers.map((m) => ({
+          name: m.name,
+          role: m.role,
+          badge: m.badge || 'PurlyEdit Team',
+          bio: m.bio || 'Contributor to KSR Coconuts™ Official Mobile App & Platform.',
+        }))
+      : CONTRIBUTORS;
+
+  const qaHeading = teamShowcase?.qaHeading || 'KSR COCONUTS';
+  const qaSubheading = teamShowcase?.qaSubheading || 'APP TESTING & QUALITY ASSURANCE CORE TEAM';
+  const qaTagline = teamShowcase?.qaTagline || 'Testing • Innovation • Quality • Reliability';
+  const qaMotto = teamShowcase?.qaMotto || 'Every Detail Tested. Every Experience Improved.';
+  const qaMembers =
+    teamShowcase?.qaMembers && teamShowcase.qaMembers.length > 0
+      ? teamShowcase.qaMembers
+      : [
+          {
+            name: 'HEMANTH KRISHNA VARDHAN',
+            badge: 'Senior Member',
+            role: 'Senior QA & Testing Lead',
+            description: 'Leads testing activities, coordinates the testing team, reviews critical bugs and validates application readiness.',
+          },
+          {
+            name: 'N. HARINI',
+            badge: 'Core Member',
+            role: 'Core QA & Quality Assurance Analyst',
+            description: 'Handles feature testing, identifies issues, evaluates app quality and verifies improvements.',
+          },
+          {
+            name: 'N. HARI VENKATESH',
+            badge: '',
+            role: 'Functional & Regression Testing Analyst',
+            description: 'Tests app functionality, checks existing features after updates and reports technical issues.',
+          },
+          {
+            name: 'A. VEENA MADHURI',
+            badge: '',
+            role: 'UI/UX Testing & Test Documentation Analyst',
+            description: 'Evaluates interface usability, checks screen layouts, maintains test observations and documents testing results.',
+          },
+          {
+            name: 'PANDRUVADA KARTHIK',
+            badge: '',
+            role: 'Bug Detection & User Experience Testing Analyst',
+            description: 'Identifies bugs, verifies fixes, tests user journeys and suggests improvements based on app usage.',
+          },
+        ];
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -299,6 +389,273 @@ export const Footer: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* PurlyEdit App Contributors Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
+          className="relative mt-8 p-6 rounded-2xl bg-[#141416] border border-[#2A2A2F] hover:border-rose-500/40 transition-colors duration-300 shadow-[0_14px_38px_rgba(225,29,72,0.14)] overflow-hidden group"
+        >
+          {/* Ambient Crimson Hover Glow */}
+          <div className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-rose-500/15 blur-3xl opacity-60 group-hover:opacity-100 transition-opacity duration-500" />
+
+          <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-rose-500">
+                <Sparkles className="w-3 h-3 animate-pulse" />
+                <span>{purlySubtitle}</span>
+              </div>
+              <h3 className="text-sm sm:text-base font-extrabold text-white mt-1">
+                {purlyTitle}
+              </h3>
+              <p className="text-[11px] text-neutral-400 mt-0.5">
+                Tap any contributor card to view their role &amp; PurlyEdit Studio profile.
+              </p>
+            </div>
+
+            {purlyList[0] && (
+              <motion.button
+                type="button"
+                whileHover={{ y: -3, scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setSelectedContributor(purlyList[0])}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500/20 to-rose-600/10 border border-rose-500/45 hover:border-rose-400 hover:shadow-[0_0_24px_rgba(225,29,72,0.35)] flex items-center gap-3 w-fit cursor-pointer transition-all text-left"
+              >
+                <div className="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
+                  <Code2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-white tracking-wide flex items-center gap-1.5">
+                    <span>{purlyList[0].name}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
+                  </div>
+                  <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">
+                    {purlyList[0].role}
+                  </div>
+                </div>
+              </motion.button>
+            )}
+          </div>
+
+          <div className="relative mt-5 pt-4 border-t border-white/10">
+            <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-neutral-400 mb-3">
+              TEAM
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {purlyList.slice(1).map((member, idx) => (
+                <motion.button
+                  key={`${member.name}-${idx}`}
+                  type="button"
+                  whileHover={{ y: -3, scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setSelectedContributor(member)}
+                  className={
+                    idx === 0
+                      ? 'px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 hover:border-rose-400 hover:shadow-[0_0_20px_rgba(225,29,72,0.3)] cursor-pointer transition-all text-left flex items-center gap-2.5'
+                      : 'px-3.5 py-2 rounded-xl bg-white/5 hover:bg-rose-500/10 border border-white/10 hover:border-rose-500/40 hover:shadow-[0_0_16px_rgba(225,29,72,0.2)] cursor-pointer transition-all flex items-center gap-2'
+                  }
+                >
+                  {idx === 0 ? (
+                    <Crown className="w-4 h-4 text-rose-400 shrink-0" />
+                  ) : (
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                  )}
+                  <div className="text-left">
+                    <div className="text-xs font-bold text-white">{member.name}</div>
+                    {idx === 0 && member.role && (
+                      <div className="text-[9.5px] font-extrabold text-rose-400 uppercase tracking-wider">
+                        {member.role}
+                      </div>
+                    )}
+                  </div>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* App Testing & Quality Assurance Core Team */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
+          className="mt-6 p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/20 shadow-[0_12px_32px_rgba(16,185,129,0.08)]"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-400">
+                {qaHeading}
+              </span>
+              <h3 className="text-sm sm:text-base font-extrabold text-white mt-1.5">
+                {qaSubheading}
+              </h3>
+              <div className="text-xs font-semibold text-emerald-400 mt-0.5">
+                {qaTagline}
+              </div>
+            </div>
+            <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs italic text-neutral-200">
+              Team motto: &ldquo;{qaMotto}&rdquo;
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {qaMembers.map((qa, idx) => (
+              <motion.div
+                key={`${qa.name}-${idx}`}
+                whileHover={{ y: -3 }}
+                onClick={() =>
+                  setSelectedContributor({
+                    name: qa.name,
+                    role: qa.role,
+                    badge: qa.badge || 'QA Core Team',
+                    bio: qa.description,
+                    kind: 'qa',
+                  })
+                }
+                className="p-4 rounded-xl bg-black/30 border border-white/10 hover:border-emerald-500/40 transition-all cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-white">
+                    {idx + 1}. {qa.name}
+                  </span>
+                  {qa.badge && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold shrink-0">
+                      {qa.badge}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] font-bold text-emerald-400 mt-1">{qa.role}</div>
+                <p className="text-xs text-neutral-400 mt-1.5 leading-relaxed">
+                  {qa.description}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Interactive PurlyEdit Contributor Popup */}
+        <AnimatePresence>
+          {selectedContributor && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedContributor(null)}
+              className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.88, y: 16 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.92, y: 10 }}
+                transition={{ type: 'spring', damping: 24, stiffness: 300 }}
+                onClick={(e) => e.stopPropagation()}
+                className={`w-full max-w-md rounded-3xl border p-6 text-white relative overflow-hidden ${
+                  selectedContributor.kind === 'qa'
+                    ? 'bg-[#0b1911] border-emerald-500/35 shadow-[0_20px_60px_rgba(16,185,129,0.22)]'
+                    : 'bg-[#141416] border-[#2A2A2F] shadow-[0_20px_60px_rgba(225,29,72,0.28)]'
+                }`}
+              >
+                <div
+                  className={`pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl ${
+                    selectedContributor.kind === 'qa' ? 'bg-emerald-500/20' : 'bg-rose-500/20'
+                  }`}
+                />
+
+                <div className="relative flex items-start justify-between gap-3">
+                  <div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                        selectedContributor.kind === 'qa'
+                          ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-400'
+                          : 'bg-rose-500/15 border border-rose-500/35 text-rose-400'
+                      }`}
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      {selectedContributor.badge}
+                    </span>
+                    <h4 className="text-xl font-extrabold text-white mt-2">
+                      {selectedContributor.name}
+                    </h4>
+                    <div
+                      className={`text-xs font-bold uppercase tracking-wider mt-0.5 ${
+                        selectedContributor.kind === 'qa' ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {selectedContributor.role}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedContributor(null)}
+                    className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white cursor-pointer"
+                    aria-label="Close popup"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="relative mt-4 text-sm text-neutral-300 leading-relaxed">
+                  {selectedContributor.bio}
+                </p>
+
+                {selectedContributor.kind === 'qa' ? (
+                  <div className="relative mt-5 p-3.5 rounded-2xl bg-black/40 border border-emerald-500/20 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+                          <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.34V3.154c0-.517.224-.998.61-1.34z" />
+                          <path fill="#34A853" d="M17.204 8.589L13.793 12l3.411 3.411 3.845-2.192c.868-.495.868-1.943 0-2.438l-3.845-2.192z" />
+                          <path fill="#FBBC05" d="M3.61 22.186L13.793 12l3.411 3.411-11.908 6.79c-.645.368-1.298.268-1.686-.015z" />
+                          <path fill="#EA4335" d="M17.204 8.589L5.296 1.799C4.908 1.516 4.255 1.416 3.61 1.814L13.793 12l3.411-3.411z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="text-xs font-extrabold text-white">
+                          Google Play Support
+                        </div>
+                        <div className="text-[11px] text-neutral-400">
+                          KSR Coconuts™ Official App QA
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href="https://play.google.com/store/apps/details?id=com.ksrcoconuts.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition-colors"
+                    >
+                      <span>Play Store</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                ) : (
+                  <div className="relative mt-5 p-3.5 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-extrabold text-white">
+                        Purly<span className="text-rose-500">Edit</span> Studio
+                      </div>
+                      <div className="text-[11px] text-neutral-400">
+                        Web, Mobile Apps, Video &amp; Brand Craft
+                      </div>
+                    </div>
+                    <a
+                      href="https://wa.me/919989152333?text=Hello%20PurlyEdit%20Studio!"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition-colors"
+                    >
+                      <span>Connect</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Agency Credit & Official Branding Bar */}
         <div className="mt-6 pt-5 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-neutral-500">

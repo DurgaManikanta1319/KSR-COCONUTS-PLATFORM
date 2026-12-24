@@ -75,6 +75,8 @@ export async function PUT(req: NextRequest) {
           ...(body.aboutUs ? { aboutUs: body.aboutUs } : {}),
           ...(body.contactInfo ? { contactInfo: body.contactInfo } : {}),
           ...(body.legalPages ? { legalPages: body.legalPages } : {}),
+          ...(body.appUpdate ? { appUpdate: body.appUpdate } : {}),
+          ...(body.teamShowcase ? { teamShowcase: body.teamShowcase } : {}),
         },
       },
       { new: true, upsert: true, runValidators: true }

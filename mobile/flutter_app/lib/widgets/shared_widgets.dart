@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -43,7 +44,20 @@ class KsrImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final assetPath = SeedData.mapAssetPath(path);
     Widget img;
-    if (path.startsWith('http://') || path.startsWith('https://')) {
+    if (path.startsWith('data:image/') && path.contains('base64,')) {
+      try {
+        final b64 = path.split('base64,').last;
+        img = Image.memory(
+          base64Decode(b64),
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, _, _) => _placeholder(context),
+        );
+      } catch (_) {
+        img = _placeholder(context);
+      }
+    } else if (path.startsWith('http://') || path.startsWith('https://')) {
       img = Image.network(
         path,
         width: width,
