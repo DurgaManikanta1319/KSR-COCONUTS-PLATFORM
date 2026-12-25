@@ -55,6 +55,7 @@ interface SiteSettingsState {
     storyEn: string;
     storyTe: string;
   };
+  heroImage?: string;
   contactInfo: {
     phone: string;
     email: string;
@@ -174,6 +175,7 @@ function normalizeSettings(raw: Partial<SiteSettingsState>): SiteSettingsState {
       storyTe: '',
       ...(raw.aboutUs || {}),
     },
+    heroImage: raw.heroImage || '',
     contactInfo: {
       phone: '+91 9989152333',
       email: 'ksrcoconuts@gmail.com',
@@ -825,7 +827,41 @@ export default function AdminContentPage() {
           </div>
 
           <div className="p-6 rounded-2xl bg-[#0b1911] border border-emerald-500/15 space-y-4">
-            <h2 className="text-base font-semibold text-white">About Us &amp; Contact Information</h2>
+            <h2 className="text-base font-semibold text-white">Home Hero Image &amp; About Us</h2>
+            <div className="p-4 rounded-xl bg-black/25 border border-emerald-500/20 space-y-2">
+              <div className="text-xs font-semibold text-emerald-300">Flutter Home Screen Hero Banner (Saved in MongoDB)</div>
+              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                {settings.heroImage && (
+                  <img
+                    src={settings.heroImage}
+                    alt="Hero preview"
+                    className="w-16 h-12 rounded-xl object-cover border border-emerald-500/30 shrink-0"
+                  />
+                )}
+                <input
+                  value={settings.heroImage || ''}
+                  onChange={(e) => setSettings({ ...settings, heroImage: e.target.value })}
+                  placeholder="Home Hero Image URL or upload"
+                  className="flex-1 w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+                />
+                <label className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300 cursor-pointer shrink-0">
+                  Swap Hero Image
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        readFileAsDataUrl(f, (url) =>
+                          setSettings({ ...settings, heroImage: url })
+                        );
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
                 {settings.aboutUs.founderImage && (

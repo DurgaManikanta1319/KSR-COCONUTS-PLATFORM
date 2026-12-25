@@ -31,6 +31,20 @@ class KsrImage extends StatelessWidget {
   final double? height;
   final BorderRadius? borderRadius;
 
+  static final Map<String, Uint8List> _decodedMemoryCache = <String, Uint8List>{};
+
+  static Uint8List _decodeDataUrl(String path) {
+    final existing = _decodedMemoryCache[path];
+    if (existing != null) return existing;
+    final b64 = path.split('base64,').last.trim();
+    final bytes = base64Decode(b64);
+    if (_decodedMemoryCache.length >= 60) {
+      _decodedMemoryCache.remove(_decodedMemoryCache.keys.first);
+    }
+    _decodedMemoryCache[path] = bytes;
+    return bytes;
+  }
+
   const KsrImage({
     super.key,
     required this.path,
@@ -46,12 +60,12 @@ class KsrImage extends StatelessWidget {
     Widget img;
     if (path.startsWith('data:image/') && path.contains('base64,')) {
       try {
-        final b64 = path.split('base64,').last;
         img = Image.memory(
-          base64Decode(b64),
+          _decodeDataUrl(path),
           width: width,
           height: height,
           fit: fit,
+          gaplessPlayback: true,
           errorBuilder: (_, _, _) => _placeholder(context),
         );
       } catch (_) {
@@ -63,6 +77,7 @@ class KsrImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => _placeholder(context),
       );
     } else {
@@ -71,6 +86,7 @@ class KsrImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => _placeholder(context),
       );
     }
@@ -544,8 +560,33 @@ Future<void> showUpiCheckoutSheet(
                   TextField(
                     controller: utrCtrl,
                     decoration: InputDecoration(
-                      labelText: state.t('12-digit UTR / Transaction ID (after paying)', 'UTR / లావాదేవీ ID'),
+                      labelText: state.t('12-digit UTR / Transaction ID * (after paying)', 'UTR / లావాదేవీ ID *'),
+                      hintText: state.t('e.g. 436123456789', 'ఉదా. 436123456789'),
                       prefixIcon: const Icon(Icons.receipt_long_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: cs.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: cs.primary.withValues(alpha: 0.25)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.screenshot_monitor_rounded, size: 18, color: cs.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.t(
+                              'Order is placed only after successful transaction & sharing your payment screenshot on WhatsApp.',
+                              'చెల్లింపు పూర్తయి WhatsApp లో స్క్రీన్‌షాట్ షేర్ చేసిన తర్వాతే ఆర్డర్ కన్ఫర్మ్ అవుతుంది.',
+                            ),
+                            style: TextStyle(fontSize: 11.5, color: cs.onSurface.withValues(alpha: 0.8)),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -556,13 +597,102 @@ Future<void> showUpiCheckoutSheet(
                       onPressed: submitting
                           ? null
                           : () async {
-                              setModalState(() => submitting = true);
-                              if (nameCtrl.text.trim().isNotEmpty || phoneCtrl.text.trim().isNotEmpty) {
-                                await state.saveCustomerProfile(
-                                  name: nameCtrl.text,
-                                  phone: phoneCtrl.text,
+                              final utr = utrCtrl.text.trim();
+                              final custName = nameCtrl.text.trim();
+                              final custPhone = phoneCtrl.text.trim();
+                              if (custName.isEmpty || custPhone.length < 10) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      state.t(
+                                        'Please enter your name and valid 10-digit phone number.',
+                                        'దయచేసి మీ పేరు మరియు 10-అంకెల ఫోన్ నంబర్ నమోదు చేయండి.',
+                                      ),
+                                    ),
+                                  ),
                                 );
+                                return;
                               }
+                              if (!RegExp(r'^[A-Za-z0-9]{10,24}$').hasMatch(utr)) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      state.t(
+                                        'Enter a valid 12-digit UTR / Transaction ID after completing payment.',
+                                        'చెల్లింపు పూర్తయిన తర్వాత సరైన UTR / లావాదేవీ ID నమోదు చేయండి.',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              final waMsg =
+                                  '✅ *UPI PAYMENT SCREENSHOT* — 🌴 KSR COCONUTS™\n\n'
+                                  '• *Order Ref:* $orderRef\n'
+                                  '• *Items:* $summaryLabel\n'
+                                  '• *Amount:* ₹${amount.toStringAsFixed(0)}\n'
+                                  '• *UPI:* $upiId\n'
+                                  '• *UTR:* $utr\n'
+                                  '• *Customer:* $custName\n'
+                                  '• *Phone:* $custPhone\n\n'
+                                  '📎 *Attaching my successful payment screenshot below to place my order.*';
+
+                              final shared = await showDialog<bool>(
+                                context: ctx,
+                                barrierDismissible: false,
+                                builder: (dCtx) => AlertDialog(
+                                  title: Row(
+                                    children: [
+                                      Icon(Icons.share_rounded, color: cs.primary),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          state.t(
+                                            'Share Screenshot on WhatsApp',
+                                            'WhatsApp లో స్క్రీన్‌షాట్ షేర్ చేయండి',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  content: Text(
+                                    state.t(
+                                      'Transaction UTR ($utr) verified.\n\nPlease tap below to share your payment screenshot on WhatsApp. Once shared, your order ($orderRef) will be placed immediately.',
+                                      'UTR ($utr) నమోదు చేయబడింది.\n\nమీ పేమెంట్ స్క్రీన్‌షాట్‌ను WhatsApp లో షేర్ చేసిన వెంటనే మీ ఆర్డర్ ($orderRef) ప్లేస్ అవుతుంది.',
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dCtx, false),
+                                      child: Text(state.t('Cancel', 'రద్దు')),
+                                    ),
+                                    ElevatedButton.icon(
+                                      onPressed: () async {
+                                        await ApiService.openWhatsApp(
+                                          state.siteData.settings.whatsappPhone,
+                                          waMsg,
+                                        );
+                                        if (dCtx.mounted) Navigator.pop(dCtx, true);
+                                      },
+                                      icon: const Icon(Icons.chat_rounded, size: 18),
+                                      label: Text(
+                                        state.t(
+                                          'Share Screenshot & Place Order',
+                                          'స్క్రీన్‌షాట్ షేర్ చేసి ఆర్డర్ చేయండి',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (shared != true || !ctx.mounted) return;
+
+                              setModalState(() => submitting = true);
+                              await state.saveCustomerProfile(
+                                name: custName,
+                                phone: custPhone,
+                              );
                               await state.api.submitPayment(
                                 orderRef: orderRef,
                                 productSlug: primarySlug,
@@ -571,11 +701,9 @@ Future<void> showUpiCheckoutSheet(
                                 quantity: totalQty,
                                 totalAmount: amount,
                                 upiId: upiId,
-                                customerName: nameCtrl.text.trim().isEmpty
-                                    ? 'Mobile App Customer'
-                                    : nameCtrl.text.trim(),
-                                customerPhone: phoneCtrl.text.trim(),
-                                utrNumber: utrCtrl.text.trim(),
+                                customerName: custName,
+                                customerPhone: custPhone,
+                                utrNumber: utr,
                               );
 
                               await state.addOrder(
@@ -596,39 +724,22 @@ Future<void> showUpiCheckoutSheet(
                                   deliveryFee: state.deliveryFee,
                                   totalAmount: amount,
                                   paymentMethod: 'UPI',
-                                  utrNumber: utrCtrl.text.trim(),
-                                  customerName: nameCtrl.text.trim().isEmpty
-                                      ? 'Mobile App Customer'
-                                      : nameCtrl.text.trim(),
-                                  customerPhone: phoneCtrl.text.trim(),
+                                  utrNumber: utr,
+                                  customerName: custName,
+                                  customerPhone: custPhone,
                                 ),
                               );
-
-                              final waMsg =
-                                  '✅ *PAYMENT SUBMITTED* — 🌴 KSR COCONUTS™\n\n'
-                                  '• *Order Ref:* $orderRef\n'
-                                  '• *Items:* $summaryLabel\n'
-                                  '• *Amount:* ₹${amount.toStringAsFixed(0)}\n'
-                                  '• *UPI:* $upiId\n'
-                                  '${utrCtrl.text.trim().isNotEmpty ? '• *UTR:* ${utrCtrl.text.trim()}\n' : ''}'
-                                  '• *Customer:* ${nameCtrl.text.trim().isEmpty ? 'App Customer' : nameCtrl.text.trim()}\n'
-                                  '• *Phone:* ${phoneCtrl.text.trim()}\n\n'
-                                  'Please verify and confirm my order.';
 
                               onSuccessClear();
                               await SoundService.success();
                               if (ctx.mounted) Navigator.pop(ctx);
-                              await ApiService.openWhatsApp(
-                                state.siteData.settings.whatsappPhone,
-                                waMsg,
-                              );
                               if (context.mounted) {
                                 await showOrderCelebration(
                                   context,
-                                  title: state.t('UPI Order Submitted!', 'UPI ఆర్డర్ సమర్పించబడింది!'),
+                                  title: state.t('UPI Order Placed!', 'UPI ఆర్డర్ పూర్తయింది!'),
                                   subtitle: state.t(
-                                    'Order $orderRef saved. Thank you for choosing KSR Coconuts!',
-                                    'ఆర్డర్ $orderRef సేవ్ చేయబడింది. ధన్యవాదాలు!',
+                                    'Order $orderRef placed after payment & WhatsApp screenshot verification.',
+                                    'చెల్లింపు & WhatsApp స్క్రీన్‌షాట్ తర్వాత ఆర్డర్ $orderRef సేవ్ చేయబడింది.',
                                   ),
                                 );
                               }
@@ -636,8 +747,8 @@ Future<void> showUpiCheckoutSheet(
                       icon: const Icon(Icons.check_circle_rounded),
                       label: Text(
                         submitting
-                            ? state.t('Submitting...', 'సమర్పిస్తోంది...')
-                            : state.t('Confirm Payment & Notify on WhatsApp', 'చెల్లింపు నిర్ధారించండి'),
+                            ? state.t('Placing Order...', 'ఆర్డర్ ప్లేస్ అవుతోంది...')
+                            : state.t('Verify & Share Screenshot on WhatsApp', 'నిర్ధారించి WhatsApp లో షేర్ చేయండి'),
                       ),
                     ),
                     ),

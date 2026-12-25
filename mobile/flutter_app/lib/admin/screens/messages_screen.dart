@@ -314,12 +314,34 @@ class _MessagesScreenState extends State<MessagesScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            child: TextField(
-              onChanged: (v) => setState(() => _search = v),
-              decoration: const InputDecoration(
-                hintText: 'Search triggers or message text...',
-                prefixIcon: Icon(Icons.search_rounded, size: 18),
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: (v) => setState(() => _search = v),
+                    decoration: const InputDecoration(
+                      hintText: 'Search triggers or message text...',
+                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final res = await AdminStateScope.of(context).api.postJson('/api/cron/notifications', {});
+                      final count = res['dispatched'] ?? 0;
+                      if (mounted) {
+                        showAdminSnack(context, 'Auto-alert cron ran: $count notification(s) dispatched.');
+                      }
+                    } catch (e) {
+                      if (mounted) showAdminSnack(context, e.toString(), isError: true);
+                    }
+                  },
+                  icon: const Icon(Icons.schedule_send_rounded, size: 17),
+                  label: const Text('Run Cron'),
+                ),
+              ],
             ),
           ),
           SizedBox(

@@ -22,8 +22,6 @@ class _CartScreenState extends State<CartScreen> {
     'Evening (4 PM - 7 PM)',
   ];
 
-  static const _quickCoupons = ['GODAVARI10', 'WEDDING5'];
-
   @override
   void dispose() {
     _couponCtrl.dispose();
@@ -43,6 +41,11 @@ class _CartScreenState extends State<CartScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: state.t('Back', 'వెనుకకు'),
+          onPressed: () => state.goBackOrHome(),
+        ),
         title: Text(state.t('Your Harvest Bag', 'మీ ఆర్డర్ బ్యాగ్'), style: tt.headlineMedium),
         actions: [
           if (items.isNotEmpty)
@@ -148,7 +151,7 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    item.product.price,
+                                    '${state.t('1 Piece Price', '1 పీస్ ధర')}: ${item.product.price}',
                                     style: TextStyle(
                                       color: cs.secondary,
                                       fontWeight: FontWeight.w700,
@@ -156,13 +159,33 @@ class _CartScreenState extends State<CartScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    '₹${item.lineTotal.toStringAsFixed(0)}',
-                                    style: TextStyle(
-                                      color: cs.primary,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                    ),
+                                  Builder(
+                                    builder: (_) {
+                                      final minQty = zone != null
+                                          ? state.minQtyForDeliveryZone(zone.key, zone: zone)
+                                          : 50;
+                                      if (state.totalCartCount < minQty) {
+                                        return Text(
+                                          state.t(
+                                            'Min booking: $minQty pcs',
+                                            'కనీస బుకింగ్: $minQty పీసులు',
+                                          ),
+                                          style: TextStyle(
+                                            color: cs.secondary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12.5,
+                                          ),
+                                        );
+                                      }
+                                      return Text(
+                                        '₹${item.lineTotal.toStringAsFixed(0)} (${item.quantity} pcs)',
+                                        style: TextStyle(
+                                          color: cs.primary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -325,16 +348,16 @@ class _CartScreenState extends State<CartScreen> {
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
-                          children: _quickCoupons.map((code) {
+                          children: state.activeCoupons.map((coupon) {
                             return PressScale(
                               child: ActionChip(
                                 avatar: Icon(Icons.local_offer_rounded, size: 15, color: cs.primary),
                                 label: Text(
-                                  code,
+                                  '${coupon.code} • ${coupon.badgeLabel}',
                                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
                                 ),
                                 onPressed: () {
-                                  final err = state.applyCoupon(code);
+                                  final err = state.applyCoupon(coupon.code);
                                   if (err != null && context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(content: Text(err)),
@@ -389,46 +412,130 @@ class _CartScreenState extends State<CartScreen> {
                 NeonBorderCard(
                   borderRadius: 20,
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      _billRow(
-                        state.t('Subtotal (${state.totalCartCount} items)', 'మొత్తం ధర'),
-                        '₹${state.cartSubtotal.toStringAsFixed(0)}',
-                      ),
-                      if (state.couponDiscount > 0) ...[
-                        const SizedBox(height: 8),
-                        _billRow(
-                          '${state.t('Coupon', 'కూపన్')} (${state.appliedCoupon})',
-                          '-₹${state.couponDiscount.toStringAsFixed(0)}',
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      _billRow(
-                        state.t('Delivery Fee', 'డెలివరీ ఛార్జ్'),
-                        state.deliveryFee == 0
-                            ? state.t('FREE', 'ఉచితం')
-                            : '₹${state.deliveryFee}',
-                      ),
-                      const Divider(height: 22),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            state.t('Total Payable', 'చెల్లించాల్సిన మొత్తం'),
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  child: () {
+                    final minQty = zone != null
+                        ? state.minQtyForDeliveryZone(zone.key, zone: zone)
+                        : 50;
+                    final perPiece = zone != null
+                        ? state.perPieceChargeForDeliveryZone(zone.key, zone: zone)
+                        : 2;
+                    final req = zone != null
+                        ? state.orderRequirementForDeliveryZone(zone.key, zone: zone)
+                        : 'Same-day delivery';
+                    final meetsMin = state.totalCartCount >= minQty;
+                    return Column(
+                      children: [
+                        if (!meetsMin) ...[
+                          _billRow(
+                            state.t('1 Piece Price', '1 పీస్ ధర'),
+                            '₹${items.first.product.numericPrice.toStringAsFixed(0)} / piece',
                           ),
-                          AnimatedRupeeText(
-                            amount: state.grandTotal,
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                          const SizedBox(height: 8),
+                          _billRow(
+                            state.t('Minimum Booking (${zone?.name.en ?? 'Local'})', 'కనీస బుకింగ్'),
+                            '$minQty pieces (Current: ${state.totalCartCount})',
+                          ),
+                          const SizedBox(height: 8),
+                          _billRow(
+                            state.t('Delivery Charge', 'డెలివరీ ఛార్జ్'),
+                            '₹$perPiece / piece',
+                          ),
+                          const SizedBox(height: 8),
+                          _billRow(
+                            state.t('Order Requirement', 'ఆర్డర్ నియమం'),
+                            req,
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                final needed = minQty - state.totalCartCount;
+                                state.updateQty(
+                                  items.first.product.slug,
+                                  items.first.quantity + needed,
+                                );
+                              },
+                              icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                              label: Text(
+                                state.t(
+                                  'Book Minimum $minQty Pieces',
+                                  'కనీసం $minQty పీసులు బుక్ చేయండి',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ] else ...[
+                          _billRow(
+                            state.t(
+                              'Subtotal (${state.totalCartCount} pieces)',
+                              'మొత్తం ధర (${state.totalCartCount} పీసులు)',
+                            ),
+                            '₹${state.cartSubtotal.toStringAsFixed(0)}',
+                          ),
+                          const SizedBox(height: 8),
+                          _billRow(
+                            state.t('Minimum Order (${zone?.name.en ?? 'Local'})', 'కనీస ఆర్డర్'),
+                            '$minQty pcs ✓',
+                          ),
+                          if (state.couponDiscount > 0) ...[
+                            const SizedBox(height: 8),
+                            _billRow(
+                              '${state.t('Coupon', 'కూపన్')} (${state.appliedCoupon})',
+                              '-₹${state.couponDiscount.toStringAsFixed(0)}',
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          _billRow(
+                            state.t(
+                              'Delivery Charge (₹$perPiece/pc × ${state.totalCartCount} pcs)',
+                              'డెలివరీ ఛార్జ్ (₹$perPiece × ${state.totalCartCount})',
+                            ),
+                            '₹${state.deliveryFee}',
+                          ),
+                          const SizedBox(height: 8),
+                          _billRow(
+                            state.t('Order Requirement', 'ఆర్డర్ నియమం'),
+                            req,
+                          ),
+                          const Divider(height: 22),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                state.t('Total Payable', 'చెల్లించాల్సిన మొత్తం'),
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                              ),
+                              AnimatedRupeeText(
+                                amount: state.grandTotal,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  }(),
                 ),
                 const SizedBox(height: 18),
                 NeonActionButton(
                   onPressed: () {
+                    final minQty = zone != null
+                        ? state.minQtyForDeliveryZone(zone.key, zone: zone)
+                        : 50;
+                    if (state.totalCartCount < minQty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            state.t(
+                              'Minimum order for ${zone?.name.en ?? 'this zone'} is $minQty pieces. Please add ${minQty - state.totalCartCount} more pieces.',
+                              '${zone?.name.te ?? 'ఈ ప్రాంతం'} కు కనీస ఆర్డర్ $minQty పీసులు. దయచేసి ఇంకా ${minQty - state.totalCartCount} పీసులు చేర్చండి.',
+                            ),
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     final summary = items
                         .map((i) => '${i.product.title.en} x${i.quantity}')
                         .join(', ');
@@ -449,6 +556,22 @@ class _CartScreenState extends State<CartScreen> {
                 PressScale(
                   child: OutlinedButton.icon(
                   onPressed: () async {
+                    final minQty = zone != null
+                        ? state.minQtyForDeliveryZone(zone.key, zone: zone)
+                        : 50;
+                    if (state.totalCartCount < minQty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            state.t(
+                              'Minimum order for ${zone?.name.en ?? 'this zone'} is $minQty pieces. Please add ${minQty - state.totalCartCount} more pieces.',
+                              '${zone?.name.te ?? 'ఈ ప్రాంతం'} కు కనీస ఆర్డర్ $minQty పీసులు. దయచేసి ఇంకా ${minQty - state.totalCartCount} పీసులు చేర్చండి.',
+                            ),
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     final orderRef =
                         'KSR${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
                     await state.addOrder(

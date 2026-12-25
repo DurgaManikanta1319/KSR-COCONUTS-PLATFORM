@@ -461,6 +461,13 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                         children: [
                           Row(
                             children: [
+                              IconButton(
+                                onPressed: () => AppStateScope.of(context).goBackOrHome(),
+                                icon: const Icon(Icons.arrow_back_rounded, color: _forest),
+                                tooltip: 'Back',
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              const SizedBox(width: 4),
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
                                 child: Image.asset(

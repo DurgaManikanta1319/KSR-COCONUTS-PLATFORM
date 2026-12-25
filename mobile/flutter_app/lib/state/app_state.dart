@@ -92,6 +92,8 @@ class AppState extends ChangeNotifier {
 
   final Set<String> _seenNotifIds = {};
   final Set<String> _readNotifIds = {};
+  final Set<String> _dismissedNotifIds = {};
+  final List<AppNotification> _localNotifications = [];
   AppNotification? _pendingPopupNotification;
   AppNotification? get pendingPopupNotification => _pendingPopupNotification;
 
@@ -100,9 +102,54 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<AppNotification> get appNotifications => _siteData.notifications
-      .where((n) => n.target == 'all' || n.target == 'app')
-      .toList();
+  List<AppNotification> get appNotifications => [
+        ..._localNotifications,
+        ..._siteData.notifications.where((n) => n.target == 'all' || n.target == 'app'),
+      ].where((n) => !_dismissedNotifIds.contains(n.id)).toList();
+
+  void _triggerUserAutoAlert({
+    required String idPrefix,
+    required String title,
+    required String body,
+    String type = 'general',
+  }) {
+    final now = DateTime.now();
+    final id = '${idPrefix}_${now.millisecondsSinceEpoch}';
+    _localNotifications.insert(
+      0,
+      AppNotification(
+        id: id,
+        title: title,
+        message: body,
+        target: 'app',
+        type: type,
+        createdAt: now,
+      ),
+    );
+    if (_localNotifications.length > 20) {
+      _localNotifications.removeRange(20, _localNotifications.length);
+    }
+    notifyListeners();
+    unawaited(
+      NotificationService.showInstantNotification(
+        id: id.hashCode & 0x7fffffff,
+        title: title,
+        body: body,
+        payload: type,
+      ),
+    );
+  }
+
+  void _sendLoginWelcomeAlert() {
+    final greetingName = _customerName.isNotEmpty ? _customerName : 'Friend';
+    _triggerUserAutoAlert(
+      idPrefix: 'login_welcome',
+      title: 'Welcome to KSR Coconuts™! 🥥🌴',
+      body:
+          'Hi $greetingName, you are logged in now! Explore today\'s fresh tender coconuts, cold-pressed oil & farm-direct offers.',
+      type: 'general',
+    );
+  }
 
   int get unreadNotificationCount =>
       appNotifications.where((n) => !_readNotifIds.contains(n.id)).length;
@@ -128,6 +175,9 @@ class AppState extends ChangeNotifier {
     _readNotifIds
       ..clear()
       ..addAll(prefs.getStringList('ksr_read_notif_ids') ?? []);
+    _dismissedNotifIds
+      ..clear()
+      ..addAll(prefs.getStringList('ksr_dismissed_notif_ids') ?? []);
     unawaited(NotificationService.init());
     unawaited(
       NotificationService.initFcm(
@@ -307,9 +357,60 @@ class AppState extends ChangeNotifier {
     await prefs.setStringList('ksr_read_notif_ids', trimmed);
   }
 
+  Future<void> deleteNotification(String id) async {
+    _localNotifications.removeWhere((n) => n.id == id);
+    _dismissedNotifIds.add(id);
+    _readNotifIds.add(id);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    final trimmed = _dismissedNotifIds.toList();
+    if (trimmed.length > 80) {
+      trimmed.removeRange(0, trimmed.length - 80);
+    }
+    await prefs.setStringList('ksr_dismissed_notif_ids', trimmed);
+  }
+
+  Future<void> clearAllNotifications() async {
+    for (final n in appNotifications) {
+      _dismissedNotifIds.add(n.id);
+      _readNotifIds.add(n.id);
+    }
+    _localNotifications.clear();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    final trimmed = _dismissedNotifIds.toList();
+    if (trimmed.length > 80) {
+      trimmed.removeRange(0, trimmed.length - 80);
+    }
+    await prefs.setStringList('ksr_dismissed_notif_ids', trimmed);
+  }
+
+  final List<int> _tabHistory = <int>[];
+
   void setTab(int index) {
+    if (index == _tabIndex) return;
+    _tabHistory.add(_tabIndex);
+    if (_tabHistory.length > 10) {
+      _tabHistory.removeAt(0);
+    }
     _tabIndex = index;
     notifyListeners();
+  }
+
+  /// Navigates back through tab history, or to Discover (tab 0).
+  /// Returns true if a tab change occurred, false if already on Discover with empty history.
+  bool goBackOrHome() {
+    if (_tabHistory.isNotEmpty) {
+      _tabIndex = _tabHistory.removeLast();
+      notifyListeners();
+      return true;
+    }
+    if (_tabIndex != 0) {
+      _tabIndex = 0;
+      notifyListeners();
+      return true;
+    }
+    return false;
   }
 
   Future<void> toggleLanguage() async {
@@ -373,7 +474,27 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> selectZone(String key) async {
+    final prevZone = currentZone;
+    final oldMin = prevZone != null
+        ? minQtyForDeliveryZone(prevZone.key, zone: prevZone)
+        : 50;
     _selectedZoneKey = key;
+    final nextZone = currentZone;
+    final newMin = nextZone != null
+        ? minQtyForDeliveryZone(nextZone.key, zone: nextZone)
+        : 50;
+
+    if (_cart.isNotEmpty &&
+        (totalCartCount < newMin || (totalCartCount == oldMin && newMin != oldMin))) {
+      final firstEntry = _cart.entries.first;
+      final otherCount = totalCartCount - firstEntry.value.quantity;
+      final targetQty = (newMin - otherCount).clamp(1, 1000000);
+      _cart[firstEntry.key] = CartItem(
+        product: firstEntry.value.product,
+        quantity: targetQty,
+      );
+    }
+
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('ksr_zone_key', key);
@@ -449,6 +570,7 @@ class AppState extends ChangeNotifier {
         otpVerified: true,
       ),
     );
+    _sendLoginWelcomeAlert();
   }
 
   Future<void> loginEmergency({
@@ -479,6 +601,7 @@ class AppState extends ChangeNotifier {
         otpVerified: false,
       ),
     );
+    _sendLoginWelcomeAlert();
   }
 
   Future<void> markOtpVerified() async {
@@ -605,23 +728,64 @@ class AppState extends ChangeNotifier {
     return totalCartCount * perPieceChargeForDeliveryZone(zone.key, zone: zone);
   }
 
+  static const List<CouponItem> _fallbackCoupons = [
+    CouponItem(
+      id: 'default_godavari10',
+      code: 'GODAVARI10',
+      title: '10% Off Harvest Orders',
+      discountType: 'percent',
+      discountValue: 10,
+    ),
+    CouponItem(
+      id: 'default_wedding5',
+      code: 'WEDDING5',
+      title: '5% Off Wedding & Bulk Orders',
+      discountType: 'percent',
+      discountValue: 5,
+    ),
+    CouponItem(
+      id: 'default_harvest50',
+      code: 'HARVEST50',
+      title: '₹50 Flat Off (Min ₹300)',
+      discountType: 'flat',
+      discountValue: 50,
+      minOrderValue: 300,
+    ),
+  ];
+
+  List<CouponItem> get activeCoupons {
+    final live = _siteData.coupons.where((c) => c.isActive).toList();
+    if (live.isNotEmpty) return live;
+    return _fallbackCoupons;
+  }
+
   double get couponDiscount =>
-      calculateCouponDiscount(_appliedCoupon, cartSubtotal);
+      calculateCouponDiscount(_appliedCoupon, cartSubtotal, coupons: activeCoupons);
 
   double get grandTotal =>
       (cartSubtotal - couponDiscount + deliveryFee).clamp(0, double.infinity);
 
-  static double calculateCouponDiscount(String code, double subtotal) {
-    switch (code.trim().toUpperCase()) {
-      case 'GODAVARI10':
-        return subtotal * 0.10;
-      case 'WEDDING5':
-        return subtotal * 0.05;
-      case 'HARVEST50':
-        return subtotal >= 300 ? 50.0 : 0.0;
-      default:
-        return 0.0;
+  static double calculateCouponDiscount(
+    String code,
+    double subtotal, {
+    List<CouponItem>? coupons,
+  }) {
+    final normalized = code.trim().toUpperCase();
+    if (normalized.isEmpty) return 0.0;
+    final pool = coupons ?? _fallbackCoupons;
+    final match = pool.where((c) => c.code == normalized && c.isActive).toList();
+    if (match.isNotEmpty) {
+      final c = match.first;
+      if (subtotal < c.minOrderValue) return 0.0;
+      double discount = c.discountType == 'flat'
+          ? c.discountValue
+          : subtotal * (c.discountValue / 100.0);
+      if (c.maxDiscount > 0 && discount > c.maxDiscount) {
+        discount = c.maxDiscount;
+      }
+      return discount.clamp(0.0, subtotal);
     }
+    return 0.0;
   }
 
   String? applyCoupon(String code) {
@@ -631,13 +795,23 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return null;
     }
-    if (normalized != 'GODAVARI10' &&
-        normalized != 'WEDDING5' &&
-        normalized != 'HARVEST50') {
-      return 'Invalid code. Try GODAVARI10, WEDDING5, or HARVEST50.';
+    final match = activeCoupons.where((c) => c.code == normalized).toList();
+    if (match.isEmpty) {
+      final examples = activeCoupons.take(3).map((c) => c.code).join(', ');
+      return 'Invalid or inactive coupon.${examples.isNotEmpty ? ' Try $examples.' : ''}';
     }
-    if (normalized == 'HARVEST50' && cartSubtotal < 300) {
-      return 'HARVEST50 requires a minimum order of ₹300.';
+    final c = match.first;
+    if (c.expiresAt.trim().isNotEmpty) {
+      final exp = DateTime.tryParse(c.expiresAt.trim());
+      if (exp != null && DateTime.now().isAfter(exp.add(const Duration(days: 1)))) {
+        return 'Coupon ${c.code} has expired.';
+      }
+    }
+    if (c.usageLimit > 0 && c.usedCount >= c.usageLimit) {
+      return 'Coupon ${c.code} usage limit reached.';
+    }
+    if (cartSubtotal < c.minOrderValue) {
+      return '${c.code} requires a minimum order of ₹${c.minOrderValue.toStringAsFixed(0)}.';
     }
     _appliedCoupon = normalized;
     SoundService.success();
@@ -700,6 +874,23 @@ class AppState extends ChangeNotifier {
       jsonEncode(_orders.map((o) => o.toJson()).toList()),
     );
     unawaited(api.submitOrder(order));
+    _triggerUserAutoAlert(
+      idPrefix: 'order_placed',
+      title: 'Order #${order.orderRef} Placed! ✅',
+      body:
+          'Thank you${_customerName.isNotEmpty ? ', $_customerName' : ''}! Your order of ₹${order.totalAmount.toStringAsFixed(0)} has been received by KSR Coconuts™.',
+      type: 'order',
+    );
+  }
+
+  Future<void> deleteOrder(String orderRef) async {
+    _orders.removeWhere((o) => o.orderRef == orderRef);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'ksr_orders',
+      jsonEncode(_orders.map((o) => o.toJson()).toList()),
+    );
   }
 
   void reorderFrom(OrderRecord order) {

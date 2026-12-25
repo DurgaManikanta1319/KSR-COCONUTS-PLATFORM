@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
+import '../state/app_state.dart';
 import '../widgets/animated_widgets.dart';
 import '../widgets/shared_widgets.dart';
 
@@ -187,18 +188,11 @@ class OrdersScreen extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        final msg =
-                            '🧾 *DIGITAL RECEIPT* — 🌴 KSR COCONUTS™\n'
-                            '• *Order Ref:* ${order.orderRef}\n'
-                            '• *Items:* ${order.itemsSummary}\n'
-                            '• *Zone:* ${order.zoneName}\n'
-                            '• *Total:* ₹${order.totalAmount.toStringAsFixed(0)}\n'
-                            '• *Method:* ${order.paymentMethod}'
-                            '${order.utrNumber.isNotEmpty ? '\n• *UTR:* ${order.utrNumber}' : ''}';
-                        ApiService.openWhatsApp(state.siteData.settings.whatsappPhone, msg);
+                        Navigator.pop(ctx);
+                        _showCoconutShareCard(context, order);
                       },
                       icon: const Icon(Icons.share_rounded, size: 17),
-                      label: Text(state.t('Share', 'షేర్')),
+                      label: Text(state.t('Share Card', 'షేర్ కార్డ్')),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -215,10 +209,334 @@ class OrdersScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await _confirmDeleteOrder(context, state, order);
+                  },
+                  icon: Icon(Icons.delete_outline_rounded, size: 18, color: cs.error),
+                  label: Text(
+                    state.t('Delete Order & Receipt', 'ఆర్డర్ & రసీదు తొలగించండి'),
+                    style: TextStyle(color: cs.error, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Future<void> _confirmDeleteOrder(
+    BuildContext context,
+    AppState state,
+    OrderRecord order,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: Text(state.t('Delete Order?', 'ఆర్డర్ తొలగించాలా?')),
+        content: Text(
+          state.t(
+            'Remove order ${order.orderRef} and its receipt from My Orders?',
+            'ఆర్డర్ ${order.orderRef} మరియు దాని రసీదును తొలగించాలా?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: Text(state.t('Cancel', 'రద్దు')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dCtx, true),
+            child: Text(state.t('Delete', 'తొలగించు')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await state.deleteOrder(order.orderRef);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              state.t(
+                'Order ${order.orderRef} deleted.',
+                'ఆర్డర్ ${order.orderRef} తొలగించబడింది.',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _receiptRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF4B634B), fontWeight: FontWeight.w600),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF1A2E1A), fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showCoconutShareCard(BuildContext context, OrderRecord order) {
+    final state = AppStateScope.of(context);
+    final isUpi = order.paymentMethod.toUpperCase() == 'UPI';
+    final gradientColors = isUpi
+        ? const [Color(0xFF162447), Color(0xFF1F4068), Color(0xFF0D5C63)]
+        : const [Color(0xFF0E4A24), Color(0xFF1B5E20), Color(0xFF0A3218)];
+    final borderColor = isUpi
+        ? const Color(0xFF64B5F6).withValues(alpha: 0.5)
+        : const Color(0xFF81C784).withValues(alpha: 0.45);
+    final bodyBg = isUpi ? const Color(0xFFF3F8FF) : const Color(0xFFF6FBF4);
+    final headingColor = isUpi ? const Color(0xFF162447) : const Color(0xFF1B5E20);
+    final footerColor = isUpi ? const Color(0xFF0D5C63) : const Color(0xFF388E3C);
+    final subtitleColor = isUpi ? Colors.lightBlueAccent.shade100 : Colors.lightGreenAccent.shade100;
+    final ctaBg = isUpi ? const Color(0xFF64B5F6) : const Color(0xFF81C784);
+    final ctaFg = isUpi ? const Color(0xFF081426) : const Color(0xFF072310);
+
+    final waText =
+        '🥥🌴 *KSR COCONUTS™ — OFFICIAL RECEIPT* 🌴🥥\n'
+        '━━━━━━━━━━━━━━━━━━━━━━\n'
+        '🧾 *Order Ref:* ${order.orderRef}\n'
+        '📅 *Date:* ${_formatDate(order.createdAt)}\n'
+        '${order.customerName.isNotEmpty ? '👤 *Customer:* ${order.customerName}\n' : ''}'
+        '${order.customerPhone.isNotEmpty ? '📞 *Phone:* ${order.customerPhone}\n' : ''}'
+        '📍 *Zone:* ${order.zoneName}\n'
+        '🥥 *Items:* ${order.itemsSummary}\n'
+        '🚚 *Delivery:* ${order.deliveryFee == 0 ? 'FREE' : '₹${order.deliveryFee}'}\n'
+        '💳 *Payment:* ${order.paymentMethod}${order.utrNumber.isNotEmpty ? ' (UTR: ${order.utrNumber})' : ''}\n'
+        '💰 *Total Paid:* ₹${order.totalAmount.toStringAsFixed(0)}\n'
+        '━━━━━━━━━━━━━━━━━━━━━━\n'
+        '💚 _Freshness You Can Trust!_ • Ethakota, East Godavari';
+
+    showDialog<void>(
+      context: context,
+      builder: (dCtx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradientColors,
+              ),
+              border: Border.all(color: borderColor, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Coconut Theme Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          'assets/images/logo.jpg',
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(Icons.park_rounded, color: Colors.white, size: 38),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'KSR COCONUTS™',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                            Text(
+                              isUpi
+                                  ? '💳 UPI Verified Coconut Receipt 🥥'
+                                  : '💬 WhatsApp Coconut Farm Receipt 🌴',
+                              style: TextStyle(
+                                color: subtitleColor,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          order.orderRef,
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Receipt Card Body
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: bodyBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _receiptRow('Date', _formatDate(order.createdAt)),
+                      if (order.customerName.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _receiptRow('Customer', order.customerName),
+                      ],
+                      if (order.customerPhone.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _receiptRow('Phone', order.customerPhone),
+                      ],
+                      const SizedBox(height: 6),
+                      _receiptRow('Zone', order.zoneName),
+                      const SizedBox(height: 6),
+                      _receiptRow('Payment', order.paymentMethod),
+                      if (order.utrNumber.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _receiptRow('UTR', order.utrNumber),
+                      ],
+                      const Divider(height: 18),
+                      Text(
+                        '🥥 Ordered Items',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: headingColor),
+                      ),
+                      const SizedBox(height: 6),
+                      ...order.items.map(
+                        (i) => Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${i.title} × ${i.quantity}',
+                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF1A2E1A)),
+                                ),
+                              ),
+                              Text(
+                                '₹${(i.unitPrice * i.quantity).toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                  color: Color(0xFF1A2E1A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Total Paid',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: headingColor),
+                          ),
+                          Text(
+                            '₹${order.totalAmount.toStringAsFixed(0)}',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: headingColor),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          '🌴 Freshness You Can Trust! • Ethakota, AP 🥥',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: footerColor),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Share Action Buttons
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+                          ),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: waText));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(state.t('Receipt copied!', 'రసీదు కాపీ చేయబడింది!'))),
+                            );
+                          },
+                          icon: const Icon(Icons.copy_rounded, size: 16),
+                          label: Text(state.t('Copy', 'కాపీ')),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ctaBg,
+                            foregroundColor: ctaFg,
+                          ),
+                          onPressed: () {
+                            Navigator.pop(dCtx);
+                            ApiService.openWhatsApp(state.siteData.settings.whatsappPhone, waText);
+                          },
+                          icon: const Icon(Icons.chat_rounded, size: 17),
+                          label: Text(state.t('Share on WhatsApp', 'WhatsApp లో షేర్')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -336,8 +654,20 @@ class OrdersScreen extends StatelessWidget {
                             children: [
                               Text(_formatDate(o.createdAt), style: tt.bodySmall),
                               const Spacer(),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: state.t('Share Receipt Card', 'రసీదు కార్డ్ షేర్'),
+                                onPressed: () => _showCoconutShareCard(context, o),
+                                icon: Icon(Icons.share_rounded, size: 17, color: cs.primary),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: state.t('Delete Order', 'ఆర్డర్ తొలగించు'),
+                                onPressed: () => _confirmDeleteOrder(context, state, o),
+                                icon: Icon(Icons.delete_outline_rounded, size: 18, color: cs.error),
+                              ),
                               Text(
-                                state.t('View Receipt →', 'రసీదు చూడండి →'),
+                                state.t('View →', 'చూడండి →'),
                                 style: TextStyle(
                                   color: cs.primary,
                                   fontWeight: FontWeight.w700,

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Shows a realistic Android Notification Shade preview matching the phone's
-/// notification drawer before sending or scheduling a push alert.
-/// Returns `true` if the user taps Confirm & Push, `false`/`null` otherwise.
+/// Shows a realistic Android Notification Shade preview with the KSR Coconuts
+/// dark emerald-green premium notification card before sending or scheduling.
 Future<bool?> showAndroidNotificationPreview(
   BuildContext context, {
   required String title,
@@ -66,9 +65,9 @@ class _AndroidNotificationPreviewDialog extends StatelessWidget {
     final now = DateTime.now();
     final timeStr = _formattedTime(now);
     final dateStr = _formattedDate(now);
-    final displayTitle = title.trim().isEmpty ? 'Notification Title' : title.trim();
+    final displayTitle = title.trim().isEmpty ? 'Good Morning! ☀️🥥🌴' : title.trim();
     final displayBody = message.trim().isEmpty
-        ? 'Your notification message preview will appear here.'
+        ? 'Start your day with freshness, happiness & positivity!'
         : message.trim();
 
     return Dialog(
@@ -90,9 +89,9 @@ class _AndroidNotificationPreviewDialog extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFF6E8F85),
-                    Color(0xFF83A197),
-                    Color(0xFF5D8075),
+                    Color(0xFF4B7E69),
+                    Color(0xFF376853),
+                    Color(0xFF204A38),
                   ],
                 ),
                 boxShadow: [
@@ -143,7 +142,6 @@ class _AndroidNotificationPreviewDialog extends StatelessWidget {
                       // Clock + Date + Notification Settings Bell
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -178,96 +176,174 @@ class _AndroidNotificationPreviewDialog extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
 
-                      // Dark Android Notification Card
+                      // Premium Dark Emerald KSR Notification Card
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2E302E),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                          borderRadius: BorderRadius.circular(22),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF115426),
+                              Color(0xFF0A3C19),
+                              Color(0xFF072A12),
+                            ],
+                          ),
+                          border: Border.all(
+                            color: const Color(0xFF9EE83B).withValues(alpha: 0.55),
+                            width: 1.2,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
+                              color: Colors.black.withValues(alpha: 0.32),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
                             ),
                           ],
                         ),
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(
                           children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.asset(
-                                'assets/images/logo.jpg',
-                                width: 38,
-                                height: 38,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                  width: 38,
-                                  height: 38,
-                                  color: const Color(0xFF2E7D32),
-                                  alignment: Alignment.center,
-                                  child: const Text(
-                                    'KSR',
-                                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                            Positioned(
+                              right: -18,
+                              bottom: -18,
+                              child: Container(
+                                width: 96,
+                                height: 70,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFF5F9D8),
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: Radius.circular(42),
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
+                            Positioned(
+                              right: 6,
+                              bottom: 6,
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/images/products/tender.jpg',
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const Text('🥥', style: TextStyle(fontSize: 28)),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        'KSR Coconuts',
-                                        style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.92),
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            'Just now',
-                                            style: TextStyle(
-                                              color: Colors.white.withValues(alpha: 0.65),
-                                              fontSize: 11,
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(9),
+                                        child: Image.asset(
+                                          'assets/images/logo.jpg',
+                                          width: 32,
+                                          height: 32,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => Container(
+                                            width: 32,
+                                            height: 32,
+                                            color: const Color(0xFF2E7D32),
+                                            alignment: Alignment.center,
+                                            child: const Text(
+                                              'KSR',
+                                              style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
                                             ),
                                           ),
-                                          const SizedBox(width: 2),
-                                          Icon(
-                                            Icons.keyboard_arrow_up_rounded,
-                                            color: Colors.white.withValues(alpha: 0.65),
-                                            size: 16,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Expanded(
+                                        child: Text(
+                                          'KSR Coconuts',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
                                           ),
-                                        ],
+                                        ),
+                                      ),
+                                      Text(
+                                        'Just now',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(alpha: 0.78),
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Icon(
+                                        Icons.keyboard_arrow_up_rounded,
+                                        color: Colors.white.withValues(alpha: 0.78),
+                                        size: 16,
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    displayTitle,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.25,
+                                  const SizedBox(height: 8),
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 48),
+                                    child: Text(
+                                      displayTitle,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.2,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    displayBody,
-                                    style: const TextStyle(
-                                      color: Color(0xFFDCE0DC),
-                                      fontSize: 13,
-                                      height: 1.32,
+                                  Container(
+                                    height: 2.5,
+                                    width: 64,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(4),
+                                      gradient: const LinearGradient(
+                                        colors: [Color(0xFF9EE83B), Color(0xFFFDE047)],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 54),
+                                    child: Text(
+                                      displayBody,
+                                      style: const TextStyle(
+                                        color: Color(0xFFEAF7EB),
+                                        fontSize: 12.5,
+                                        height: 1.32,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 9),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE8F6B2),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: const Text(
+                                      '💚 KSR COCONUTS',
+                                      style: TextStyle(
+                                        color: Color(0xFF0A3817),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.4,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  const Text(
+                                    'Freshness You Can Trust! 🥥',
+                                    style: TextStyle(
+                                      color: Color(0xFFD5F5D8),
+                                      fontSize: 11,
+                                      fontStyle: FontStyle.italic,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
@@ -289,7 +365,7 @@ class _AndroidNotificationPreviewDialog extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF4B4F4D).withValues(alpha: 0.88),
+                          color: const Color(0xFF3A4D43).withValues(alpha: 0.9),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),

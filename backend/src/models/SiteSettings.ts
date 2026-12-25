@@ -12,6 +12,7 @@ export interface ISiteSettings {
   appTheme?: {
     activeTheme: 'default' | 'winter' | 'christmas' | 'new_year' | 'pongal' | 'auto';
   };
+  heroImage?: string;
   announcementModal: {
     enabled: boolean;
     titleEn: string;
@@ -212,6 +213,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       showReviews: { type: Boolean, default: true },
       showFaq: { type: Boolean, default: true },
     },
+    heroImage: { type: String, default: '' },
     aboutUs: {
       founderImage: { type: String, default: '' },
       badgeEn: { type: String, default: 'ETHAKOTA HERITAGE' },

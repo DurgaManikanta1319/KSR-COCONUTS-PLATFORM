@@ -278,7 +278,9 @@ void main() {
     );
     await pumpFrames(12);
 
-    // Open Logout slide-up sheet and tap Cancel
+    // Open Logout slide-up sheet from dropdown menu and tap Cancel
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await pumpFrames();
     await tester.tap(find.byIcon(Icons.logout_rounded));
     await pumpFrames();
     expect(find.text('Logout?'), findsOneWidget);
@@ -287,7 +289,9 @@ void main() {
     await pumpFrames();
     expect(appState.isLoggedIn, isTrue);
 
-    // Open Logout slide-up sheet and tap Logout
+    // Open Logout slide-up sheet from dropdown menu and tap Logout
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await pumpFrames();
     await tester.tap(find.byIcon(Icons.logout_rounded));
     await pumpFrames();
     await tester.tap(find.text('Logout'));

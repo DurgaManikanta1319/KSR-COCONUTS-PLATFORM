@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/api_service.dart';
 import '../state/app_state.dart';
 import '../widgets/animated_widgets.dart';
@@ -28,6 +29,7 @@ class _MainShellState extends State<MainShell> {
   String _catalogCategory = 'all';
   bool _maintenanceDismissed = false;
   bool _morningDismissed = false;
+  DateTime? _lastBackPressed;
   bool _nightDismissed = false;
   final Set<String> _shownBannerIds = {};
   bool _countdownShownThisSession = false;
@@ -413,7 +415,31 @@ class _MainShellState extends State<MainShell> {
     final showMiniCart =
         state.totalCartCount > 0 && (state.tabIndex == 0 || state.tabIndex == 1);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (state.goBackOrHome()) return;
+        final now = DateTime.now();
+        if (_lastBackPressed != null &&
+            now.difference(_lastBackPressed!) < const Duration(seconds: 2)) {
+          SystemNavigator.pop();
+          return;
+        }
+        _lastBackPressed = now;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(
+              state.t(
+                'Press back again to exit KSR Coconuts™',
+                'యాప్ నుండి నిష్క్రమించడానికి మళ్లీ బ్యాక్ నొక్కండి',
+              ),
+            ),
+          ),
+        );
+      },
+      child: Scaffold(
       body: Stack(
         children: [
           AnimatedSwitcher(
@@ -556,6 +582,7 @@ class _MainShellState extends State<MainShell> {
           ),
         ],
       ),
+    ),
     );
   }
 }

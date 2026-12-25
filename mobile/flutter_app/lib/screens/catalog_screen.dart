@@ -73,6 +73,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: state.t('Back', 'వెనుకకు'),
+          onPressed: () => state.goBackOrHome(),
+        ),
         title: Text(state.t('Farm Market', 'కొబ్బరి మార్కెట్'), style: tt.headlineMedium),
         actions: [
           if (state.totalCartCount > 0)

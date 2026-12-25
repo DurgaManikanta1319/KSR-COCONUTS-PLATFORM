@@ -120,15 +120,20 @@ KSR-Coconuts-Official/
 - **Admin Dashboard (`admin/`)**:
   - JWT cookie-authenticated management console (`/admin/login`)
   - Order management, customer directory, inventory movements, and price history
-  - Product, pricing, delivery zone, gallery, review, FAQ, and festival banner CRUD
-  - Marketing coupons, push notifications, analytics, reports, and security/audit logs
+  - Product, pricing, delivery zone (min order, ₹/piece charge, order requirement & `Show in App` toggle), gallery, review, FAQ, and festival banner CRUD
+  - Direct device photo upload (saved to MongoDB) for Products, Orchard Gallery, Team Members, and Home Hero Image
+  - Marketing coupons, 15-category Message Library & Auto-Alerts (daily IST greetings, critical admin alerts, customer reminders), Android Notification Shade Preview, and manual/cron push triggers
   - Tax Invoice / Retail Bill / Wholesale Estimate / Delivery Challan generator with print preview
   - UPI payment order tracking & UTR verification, enquiry management, and maintenance controls
 - **Backend API (`backend/`)**:
-  - REST endpoints under `/api/public/*` and `/api/admin/*` (with rate limiting and backup export)
+  - REST endpoints under `/api/public/*`, `/api/admin/*`, and `/api/cron/notifications` (Vercel Cron + 60s Node background ticker)
+  - Back-in-Stock Auto-Alerts on product restock and Auto-Login Broadcasts via Firebase Cloud Messaging (FCM)
   - MongoDB Atlas connection caching with DNS SRV fallback and database seeding (`/api/admin/seed`)
 - **Flutter Mobile App (`mobile/flutter_app/`)**:
-  - Native Android/iOS shopping, cart, subscriptions, wholesale inquiries, UPI payments, and admin tools
+  - Native Android/iOS shopping (`ksrcoconuts.online`, v`1.0.4+5`), Harvest Bag with live MongoDB coupons & zone-based minimum piece enforcement, Morning Subscriptions, Bulk Wholesale calculator, and UPI checkout with UTR + WhatsApp screenshot verification
+  - Integrated in-app Admin Command Center with biometric/fingerprint lock, live MongoDB sync, and instant AAB Update Popup + App Info & Release History page
+  - KSR Dark Emerald notification redesign with Read All, Delete All, and swipe-to-delete animations; My Orders & Receipts with Coconut/UPI share cards and delete support
+  - Strict SIM OTP auth, 48-hour session auto-logout, PurlyEdit Studio & QA Core Team showcase, and back-navigation history with double-back exit guard
   - Offline-resilient with local seed data and `shared_preferences`
 
 ---
@@ -140,7 +145,7 @@ KSR-Coconuts-Official/
 | Customer Frontend | Next.js 16, React 19, TypeScript 5, Tailwind CSS v4, Framer Motion, Lucide React, tsParticles, QRCode |
 | Admin Dashboard | Next.js 16, React 19, TypeScript 5, Tailwind CSS v4, Jose (JWT), Lucide React, QRCode |
 | Backend API | Next.js 16 App Router API Routes, MongoDB, Mongoose 9, Jose (JWT), bcryptjs |
-| Mobile App | Flutter (Dart SDK `^3.13.5`), `http`, `url_launcher`, `qr_flutter`, `google_fonts`, `shared_preferences`, `audioplayers` |
+| Mobile App | Flutter (Dart SDK `^3.13.5`), `http`, `url_launcher`, `qr_flutter`, `google_fonts`, `shared_preferences`, `audioplayers`, `video_player`, `flutter_local_notifications`, `firebase_core`, `firebase_messaging`, `image_picker` |
 
 ---
 

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/app_update_service.dart';
 import '../widgets/animated_widgets.dart';
 import '../widgets/purly_edit_popup.dart';
 import '../widgets/shared_widgets.dart';
+import 'app_info_screen.dart';
 import 'legal_policies_screen.dart';
 import 'orders_screen.dart';
 
@@ -21,6 +23,11 @@ class FarmScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: state.t('Back', 'వెనుకకు'),
+          onPressed: () => state.goBackOrHome(),
+        ),
         title: Text(state.t('Farm & Info', 'తోట & వివరాలు'), style: tt.headlineMedium),
       ),
       body: Particles(
@@ -289,29 +296,6 @@ class FarmScreen extends StatelessWidget {
                   onChanged: (_) => state.toggleLanguage(),
                 ),
                 const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.person_rounded),
-                  title: Text(state.t('Saved Customer Profile', 'నా ప్రొఫైల్ & చిరునామా')),
-                  subtitle: Text(
-                    state.customerName.isNotEmpty
-                        ? '${state.customerName} • ${state.customerPhone}'
-                        : state.t('Tap to save name, phone & address', 'పేరు, ఫోన్ & చిరునామా సేవ్ చేయండి'),
-                  ),
-                  trailing: const Icon(Icons.edit_rounded, size: 18),
-                  onTap: () => _showProfileDialog(context),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.receipt_long_rounded),
-                  title: Text(state.t('My Orders & Receipts', 'నా ఆర్డర్లు & రసీదులు')),
-                  subtitle: Text('${state.orders.length} ${state.t('saved orders', 'సేవ్ చేసిన ఆర్డర్లు')}'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                  ),
-                ),
-                const Divider(height: 1),
                 SwitchListTile(
                   title: Text(state.t('Dark Palm Theme', 'డార్క్ థీమ్')),
                   value: state.isDark,
@@ -376,6 +360,19 @@ class FarmScreen extends StatelessWidget {
                   onTap: () => ApiService.openWhatsApp(
                     data.settings.whatsappPhone,
                     '🌴 Order fresh Ethakota coconuts, copra & cold-pressed oil directly from KSR Coconuts™!\n\nDownload on Google Play: https://play.google.com/store/apps/details?id=com.ksrcoconuts.app',
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: Text(state.t('App Info & Check for Updates', 'యాప్ సమాచారం & అప్‌డేట్ చెక్')),
+                  subtitle: Text(
+                    'v${AppUpdateService.installedVersion} (${AppUpdateService.installedBuildNumber}) • What\'s New & Release Notes',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AppInfoScreen()),
                   ),
                 ),
                 const Divider(height: 1),

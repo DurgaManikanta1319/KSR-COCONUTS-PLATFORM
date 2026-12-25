@@ -1,3 +1,4 @@
+import 'dart:ui' show Color;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -122,16 +123,22 @@ class NotificationService {
     if (kIsWeb) return;
     try {
       if (!_initialized) await init();
-      const androidDetails = AndroidNotificationDetails(
+      final androidDetails = AndroidNotificationDetails(
         _channelId,
         _channelName,
         channelDescription: _channelDesc,
         importance: Importance.max,
         priority: Priority.high,
+        color: const Color(0xFF0E4A24),
         icon: '@mipmap/ic_launcher',
-        styleInformation: BigTextStyleInformation(''),
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+        styleInformation: BigTextStyleInformation(
+          body,
+          contentTitle: title,
+          summaryText: '💚 KSR COCONUTS • Freshness You Can Trust!',
+        ),
       );
-      const details = NotificationDetails(android: androidDetails);
+      final details = NotificationDetails(android: androidDetails);
       await _plugin.show(
         id: id,
         title: title,

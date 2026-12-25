@@ -2,6 +2,7 @@ import { MessageTemplate } from '@/models/MessageTemplate';
 import { PushNotification } from '@/models/PushNotification';
 import { sendFcmPushNotification } from '@/lib/fcm';
 import { notifyResourceChanged } from '@/lib/site-sync';
+import { startBackgroundNotificationCron } from '@/lib/cron-scheduler';
 import { PREDEFINED_MESSAGES } from './predefined-templates';
 
 let lastDispatchMs = 0;
@@ -46,9 +47,9 @@ export async function ensurePredefinedMessages(): Promise<number> {
       ...m,
       isCustom: false,
       isActive: true,
-      autoSend: false,
-      scheduleMode: 'immediate',
-      scheduleTime: '06:00',
+      autoSend: m.autoSend ?? false,
+      scheduleMode: m.scheduleMode ?? 'immediate',
+      scheduleTime: m.scheduleTime ?? '06:00',
     })),
     { ordered: false }
   ).catch(() => {});
@@ -72,6 +73,7 @@ function getIstParts(date: Date): { dateKey: string; hhmm: string } {
  * whose scheduled time has arrived. Throttled to run at most once every 25s.
  */
 export async function runAutoNotificationDispatcher(force = false): Promise<number> {
+  startBackgroundNotificationCron();
   const nowMs = Date.now();
   if (!force && nowMs - lastDispatchMs < 25_000) return 0;
   lastDispatchMs = nowMs;

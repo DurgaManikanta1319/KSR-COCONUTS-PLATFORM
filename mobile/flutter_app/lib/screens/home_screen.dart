@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
+import '../services/app_update_service.dart';
 import '../services/sound_service.dart';
 import '../widgets/animated_widgets.dart';
 import '../widgets/festival_banner_popup.dart';
@@ -22,6 +23,17 @@ class HomeScreen extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final lang = state.language;
     final data = state.siteData;
+    if (AppUpdateService.hasUpdateAvailable(data.settings.appUpdate)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          AppUpdateService.showUpdatePopupIfNeeded(
+            context,
+            data.settings.appUpdate,
+            isTelugu: lang == 'te',
+          );
+        }
+      });
+    }
     final featured = data.products.take(5).toList();
     final seasonal = data.settings.resolveSeasonalTheme(DateTime.now());
     final particleType = switch (seasonal) {
@@ -50,7 +62,11 @@ class HomeScreen extends StatelessWidget {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  const KsrImage(path: 'assets/images/farm_orchard.png'),
+                  KsrImage(
+                    path: data.settings.heroImage.isNotEmpty
+                        ? data.settings.heroImage
+                        : 'assets/images/farm_orchard.png',
+                  ),
                   Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -145,44 +161,76 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: state.toggleTheme,
-                icon: Icon(
-                  state.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                  size: 19,
-                ),
-              ),
-              if (state.isLoggedIn)
-                IconButton(
-                  tooltip: state.t('Sign Out', 'లాగ్ అవుట్'),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _showSignOutSheet(context, state),
-                  icon: Icon(
-                    Icons.logout_rounded,
-                    size: 19,
-                    color: cs.secondary,
+              PopupMenuButton<String>(
+                tooltip: state.t('Menu', 'మెనూ'),
+                icon: const Icon(Icons.more_vert_rounded, size: 21),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                onSelected: (value) {
+                  if (value == 'admin') {
+                    Navigator.of(context).push(
+                      PageRouteBuilder(
+                        transitionDuration: const Duration(milliseconds: 380),
+                        reverseTransitionDuration: const Duration(milliseconds: 280),
+                        pageBuilder: (_, _, _) => const AdminScreen(),
+                        transitionsBuilder: (_, anim, _, child) {
+                          final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+                          return FadeTransition(
+                            opacity: curved,
+                            child: ScaleTransition(
+                              scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+                              child: child,
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  } else if (value == 'theme') {
+                    state.toggleTheme();
+                  } else if (value == 'logout') {
+                    _showSignOutSheet(context, state);
+                  }
+                },
+                itemBuilder: (ctx) => [
+                  PopupMenuItem<String>(
+                    value: 'admin',
+                    child: Row(
+                      children: [
+                        Icon(Icons.admin_panel_settings_rounded, size: 19, color: cs.primary),
+                        const SizedBox(width: 10),
+                        Text(state.t('Admin Panel', 'అడ్మిన్ ప్యానెల్')),
+                      ],
+                    ),
                   ),
-                ),
-              _AdminPortalIconButton(
-                tooltip: state.t('Admin Panel', 'అడ్మిన్ ప్యానెల్'),
-                onTap: () => Navigator.of(context).push(
-                  PageRouteBuilder(
-                    transitionDuration: const Duration(milliseconds: 380),
-                    reverseTransitionDuration: const Duration(milliseconds: 280),
-                    pageBuilder: (_, _, _) => const AdminScreen(),
-                    transitionsBuilder: (_, anim, _, child) {
-                      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
-                      return FadeTransition(
-                        opacity: curved,
-                        child: ScaleTransition(
-                          scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
-                          child: child,
+                  PopupMenuItem<String>(
+                    value: 'theme',
+                    child: Row(
+                      children: [
+                        Icon(
+                          state.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                          size: 19,
+                          color: cs.primary,
                         ),
-                      );
-                    },
+                        const SizedBox(width: 10),
+                        Text(
+                          state.isDark
+                              ? state.t('Light Theme', 'లైట్ థీమ్')
+                              : state.t('Dark Theme', 'డార్క్ థీమ్'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  if (state.isLoggedIn)
+                    PopupMenuItem<String>(
+                      value: 'logout',
+                      child: Row(
+                        children: [
+                          Icon(Icons.logout_rounded, size: 19, color: cs.secondary),
+                          const SizedBox(width: 10),
+                          Text(state.t('Sign Out', 'లాగ్ అవుట్')),
+                        ],
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(width: 2),
             ],
@@ -267,7 +315,11 @@ class HomeScreen extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      const KsrImage(path: 'assets/images/farm_orchard.png'),
+                      KsrImage(
+                        path: data.settings.heroImage.isNotEmpty
+                            ? data.settings.heroImage
+                            : 'assets/images/farm_orchard.png',
+                      ),
                       Container(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -1040,122 +1092,267 @@ class HomeScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Particles(
-        type: ParticleType.leaves,
-        count: 10,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(color: cs.outline, borderRadius: BorderRadius.circular(4)),
-                ),
-              ),
-              const SizedBox(height: 14),
-              FadeSlideIn(
-                delay: const Duration(milliseconds: 50),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(state.t('Farm Alerts & Offers', 'తోట అలర్ట్స్ & ఆఫర్లు'), style: tt.titleLarge),
-                    if (notifs.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: cs.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          '${notifs.length} Live',
-                          style: TextStyle(
-                            color: cs.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final currentNotifs = state.appNotifications;
+          return Particles(
+            type: ParticleType.leaves,
+            count: 10,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(color: cs.outline, borderRadius: BorderRadius.circular(4)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 50),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            state.t('Farm Alerts & Offers', 'తోట అలర్ట్స్ & ఆఫర్లు'),
+                            style: tt.titleLarge,
                           ),
                         ),
+                        if (currentNotifs.isNotEmpty) ...[
+                          TextButton.icon(
+                            onPressed: () async {
+                              await state.markNotificationsRead();
+                              setSheetState(() {});
+                            },
+                            icon: const Icon(Icons.done_all_rounded, size: 16),
+                            label: Text(
+                              state.t('Read All', 'అన్నీ చదివాను'),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(0, 32),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: state.t('Delete All', 'అన్నీ తొలగించు'),
+                            onPressed: () async {
+                              await state.clearAllNotifications();
+                              setSheetState(() {});
+                            },
+                            icon: Icon(Icons.delete_sweep_rounded, size: 20, color: cs.error),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (currentNotifs.isNotEmpty)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(ctx).height * 0.45,
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (notifs.isNotEmpty)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(ctx).height * 0.45,
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: notifs.length,
-                    separatorBuilder: (_, _) => const Divider(height: 12),
-                    itemBuilder: (_, idx) {
-                      final n = notifs[idx];
-                      final icon = switch (n.type) {
-                        'price_drop' => Icons.trending_down_rounded,
-                        'order' => Icons.local_shipping_rounded,
-                        'general' => Icons.campaign_rounded,
-                        _ => Icons.local_offer_rounded,
-                      };
-                      final badgeColor = switch (n.type) {
-                        'price_drop' => const Color(0xFF2D8A56),
-                        'order' => cs.primary,
-                        'general' => cs.tertiary,
-                        _ => cs.secondary,
-                      };
-                      return FadeSlideIn(
-                        delay: Duration(milliseconds: 70 + (idx * 45).clamp(0, 220)),
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            backgroundColor: badgeColor.withValues(alpha: 0.14),
-                            child: Icon(icon, color: badgeColor, size: 20),
-                          ),
-                          title: Text(
-                            n.title,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                          ),
-                          subtitle: Text(
-                            n.message,
-                            style: const TextStyle(fontSize: 12.5),
-                          ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: currentNotifs.length,
+                        separatorBuilder: (_, _) => const Divider(height: 8),
+                        itemBuilder: (_, idx) {
+                          final n = currentNotifs[idx];
+                          final icon = switch (n.type) {
+                            'price_drop' => Icons.trending_down_rounded,
+                            'order' => Icons.local_shipping_rounded,
+                            'general' => Icons.campaign_rounded,
+                            _ => Icons.local_offer_rounded,
+                          };
+                          final badgeColor = switch (n.type) {
+                            'price_drop' => const Color(0xFF2D8A56),
+                            'order' => cs.primary,
+                            'general' => cs.tertiary,
+                            _ => cs.secondary,
+                          };
+                          return FadeSlideIn(
+                            delay: Duration(milliseconds: 70 + (idx * 45).clamp(0, 220)),
+                            child: Dismissible(
+                              key: ValueKey('notif_${n.id}'),
+                              direction: DismissDirection.horizontal,
+                              movementDuration: const Duration(milliseconds: 260),
+                              resizeDuration: const Duration(milliseconds: 240),
+                              onDismissed: (_) async {
+                                await state.deleteNotification(n.id);
+                                if (ctx.mounted) setSheetState(() {});
+                              },
+                              background: Container(
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [cs.error, cs.error.withValues(alpha: 0.7)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(Icons.delete_sweep_rounded, color: Colors.white),
+                              ),
+                              secondaryBackground: Container(
+                                alignment: Alignment.centerRight,
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [cs.error.withValues(alpha: 0.7), cs.error],
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(Icons.delete_sweep_rounded, color: Colors.white),
+                              ),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [Color(0xFF115426), Color(0xFF0A3C19), Color(0xFF072A12)],
+                                  ),
+                                  border: Border.all(
+                                    color: const Color(0xFF9EE83B).withValues(alpha: 0.45),
+                                  ),
+                                ),
+                                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.asset(
+                                        'assets/images/logo.jpg',
+                                        width: 36,
+                                        height: 36,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => CircleAvatar(
+                                          backgroundColor: badgeColor.withValues(alpha: 0.25),
+                                          child: Icon(icon, color: const Color(0xFF9EE83B), size: 20),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            n.title,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Container(
+                                            height: 2,
+                                            width: 44,
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(4),
+                                              gradient: const LinearGradient(
+                                                colors: [Color(0xFF9EE83B), Color(0xFFFDE047)],
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          Text(
+                                            n.message,
+                                            style: const TextStyle(
+                                              color: Color(0xFFEAF7EB),
+                                              fontSize: 12.5,
+                                              height: 1.32,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            children: [
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFE8F6B2),
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                                child: const Text(
+                                                  '💚 KSR COCONUTS',
+                                                  style: TextStyle(
+                                                    color: Color(0xFF0A3817),
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              const Flexible(
+                                                child: Text(
+                                                  'Freshness You Can Trust! 🥥',
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: Color(0xFFD5F5D8),
+                                                    fontSize: 10,
+                                                    fontStyle: FontStyle.italic,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: state.t('Delete', 'తొలగించు'),
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () async {
+                                        await state.deleteNotification(n.id);
+                                        if (ctx.mounted) setSheetState(() {});
+                                      },
+                                      icon: const Icon(Icons.close_rounded, size: 18, color: Colors.white70),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                  else ...[
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 110),
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor: cs.primary.withValues(alpha: 0.12),
+                          child: Icon(Icons.wb_sunny_rounded, color: cs.primary),
                         ),
-                      );
-                    },
-                  ),
-                )
-              else ...[
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 110),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      backgroundColor: cs.primary.withValues(alpha: 0.12),
-                      child: Icon(Icons.wb_sunny_rounded, color: cs.primary),
+                        title: Text(state.t('5:30 AM Harvest Ready', 'ఉదయం 5:30 తాజా పంట సిద్ధం')),
+                        subtitle: Text(state.t('Fresh tender coconuts & cold-pressed oil in stock today.', 'నేడు తాజా బొండాలు & గానుగ నూనె అందుబాటులో ఉన్నాయి.')),
+                      ),
                     ),
-                    title: Text(state.t('5:30 AM Harvest Ready', 'ఉదయం 5:30 తాజా పంట సిద్ధం')),
-                    subtitle: Text(state.t('Fresh tender coconuts & cold-pressed oil in stock today.', 'నేడు తాజా బొండాలు & గానుగ నూనె అందుబాటులో ఉన్నాయి.')),
-                  ),
-                ),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 170),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      backgroundColor: cs.secondary.withValues(alpha: 0.12),
-                      child: Icon(Icons.local_offer_rounded, color: cs.secondary),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 170),
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor: cs.secondary.withValues(alpha: 0.12),
+                          child: Icon(Icons.local_offer_rounded, color: cs.secondary),
+                        ),
+                        title: Text(state.t('Use code GODAVARI10', 'GODAVARI10 కోడ్ వాడండి')),
+                        subtitle: Text(state.t('Get 10% off in your Harvest Bag & Morning Plans.', 'మీ బ్యాగ్ & ఉదయం ప్లాన్‌పై 10% తగ్గింపు పొందండి.')),
+                      ),
                     ),
-                    title: Text(state.t('Use code GODAVARI10', 'GODAVARI10 కోడ్ వాడండి')),
-                    subtitle: Text(state.t('Get 10% off in your Harvest Bag & Morning Plans.', 'మీ బ్యాగ్ & ఉదయం ప్లాన్‌పై 10% తగ్గింపు పొందండి.')),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

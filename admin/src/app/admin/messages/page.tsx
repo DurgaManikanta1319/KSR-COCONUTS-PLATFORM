@@ -258,7 +258,27 @@ export default function AdminMessagesPage() {
             Predefined 11-category KSR Coconuts message templates, custom messages, and auto-timed push alerts.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await apiFetch<{ dispatched: number }>('/api/cron/notifications', {
+                  method: 'POST',
+                });
+                setStatusMsg(
+                  `Auto-alert cron ran: ${res.dispatched} due notification(s) dispatched.`
+                );
+                void loadMessages();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Cron check failed');
+              }
+            }}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-sm font-semibold text-amber-300 cursor-pointer"
+          >
+            <Clock className="w-4 h-4" />
+            <span>Run Cron Now</span>
+          </button>
           <button
             onClick={() => void loadMessages()}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-sm text-neutral-200 cursor-pointer"

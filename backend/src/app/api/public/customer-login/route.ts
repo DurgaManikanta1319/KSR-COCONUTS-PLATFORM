@@ -3,6 +3,8 @@ import { connectToDatabase, isMongoConfigured } from '@/lib/mongodb';
 import { Customer } from '@/models/Customer';
 import { LoginHistory } from '@/models/LoginHistory';
 import { AnalyticsEvent } from '@/models/AnalyticsEvent';
+import { PushNotification } from '@/models/PushNotification';
+import { sendFcmPushNotification } from '@/lib/fcm';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { notifyResourceChanged } from '@/lib/site-sync';
 
@@ -90,6 +92,26 @@ export async function POST(req: NextRequest) {
         sessionId: phone,
       }),
     ]);
+
+    if (success && (authMethod === 'sim_otp' || authMethod === 'emergency')) {
+      const broadcastTitle = 'New Member Logged In! 🥥🌴';
+      const broadcastMessage = `${name} is logged in now on KSR Coconuts™! Explore today's fresh tender coconuts & farm-direct offers.`;
+      await PushNotification.create({
+        title: broadcastTitle,
+        message: broadcastMessage,
+        target: 'app',
+        type: 'general',
+        sentBy: 'Auto-Login Broadcast',
+        status: 'sent',
+      });
+      void sendFcmPushNotification({
+        title: broadcastTitle,
+        body: broadcastMessage,
+        type: 'general',
+        target: 'app',
+      });
+      notifyResourceChanged('notifications', 'login_broadcast');
+    }
 
     notifyResourceChanged('customers', authMethod);
     notifyResourceChanged('traffic', authMethod);

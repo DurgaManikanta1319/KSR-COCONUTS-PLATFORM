@@ -395,6 +395,7 @@ class SiteSettings {
   final bool purlyEditPopupEnabled;
   final String activeTheme;
   final String aboutFounderImage;
+  final String heroImage;
   final String aboutBadgeEn;
   final String aboutBadgeTe;
   final String aboutTitleEn;
@@ -439,6 +440,7 @@ class SiteSettings {
     this.purlyEditPopupEnabled = true,
     this.activeTheme = 'default',
     this.aboutFounderImage = '',
+    this.heroImage = '',
     this.aboutBadgeEn = 'ETHAKOTA HERITAGE',
     this.aboutBadgeTe = 'ఈతకోట వారసత్వం',
     this.aboutTitleEn = 'KSR Coconuts™ Story',
@@ -518,6 +520,7 @@ class SiteSettings {
       purlyEditPopupEnabled: purly['enabled'] ?? true,
       activeTheme: (themeObj['activeTheme'] ?? 'default').toString(),
       aboutFounderImage: (about['founderImage'] ?? '').toString(),
+      heroImage: (json['heroImage'] ?? '').toString(),
       aboutBadgeEn: (about['badgeEn'] ?? 'ETHAKOTA HERITAGE').toString().isNotEmpty
           ? (about['badgeEn'] ?? '').toString()
           : 'ETHAKOTA HERITAGE',
@@ -820,6 +823,54 @@ class AppNotification {
   }
 }
 
+class CouponItem {
+  final String id;
+  final String code;
+  final String title;
+  final String discountType;
+  final double discountValue;
+  final double minOrderValue;
+  final double maxDiscount;
+  final int usageLimit;
+  final int usedCount;
+  final String expiresAt;
+  final bool isActive;
+
+  const CouponItem({
+    required this.id,
+    required this.code,
+    required this.title,
+    required this.discountType,
+    required this.discountValue,
+    this.minOrderValue = 0,
+    this.maxDiscount = 0,
+    this.usageLimit = 0,
+    this.usedCount = 0,
+    this.expiresAt = '',
+    this.isActive = true,
+  });
+
+  factory CouponItem.fromJson(Map<String, dynamic> json) {
+    return CouponItem(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      code: (json['code'] ?? '').toString().trim().toUpperCase(),
+      title: (json['title'] ?? '').toString(),
+      discountType: (json['discountType'] ?? 'percent').toString(),
+      discountValue: (json['discountValue'] is num) ? (json['discountValue'] as num).toDouble() : 0,
+      minOrderValue: (json['minOrderValue'] is num) ? (json['minOrderValue'] as num).toDouble() : 0,
+      maxDiscount: (json['maxDiscount'] is num) ? (json['maxDiscount'] as num).toDouble() : 0,
+      usageLimit: (json['usageLimit'] is num) ? (json['usageLimit'] as num).toInt() : 0,
+      usedCount: (json['usedCount'] is num) ? (json['usedCount'] as num).toInt() : 0,
+      expiresAt: (json['expiresAt'] ?? '').toString(),
+      isActive: json['isActive'] != false,
+    );
+  }
+
+  String get badgeLabel => discountType == 'flat'
+      ? '₹${discountValue.toStringAsFixed(0)} OFF'
+      : '${discountValue.toStringAsFixed(0)}% OFF';
+}
+
 class SiteData {
   final String source;
   final SiteSettings settings;
@@ -829,6 +880,7 @@ class SiteData {
   final List<ReviewItem> reviews;
   final List<FaqItem> faqs;
   final List<FestivalBanner> festivalBanners;
+  final List<CouponItem> coupons;
   final List<AppNotification> notifications;
 
   const SiteData({
@@ -840,6 +892,7 @@ class SiteData {
     required this.reviews,
     required this.faqs,
     required this.festivalBanners,
+    this.coupons = const [],
     this.notifications = const [],
   });
 
@@ -864,6 +917,9 @@ class SiteData {
           .toList(),
       festivalBanners: (json['festivalBanners'] as List<dynamic>? ?? [])
           .map((e) => FestivalBanner.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      coupons: (json['coupons'] as List<dynamic>? ?? [])
+          .map((e) => CouponItem.fromJson(e as Map<String, dynamic>))
           .toList(),
       notifications: (json['notifications'] as List<dynamic>? ?? [])
           .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))

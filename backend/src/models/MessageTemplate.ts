@@ -12,6 +12,10 @@ export const MESSAGE_CATEGORIES = [
   'service_updates',
   'feedback_support',
   'app_announcements',
+  'daily_greetings',
+  'critical_admin_alerts',
+  'customer_reminders',
+  'scheduled_greetings_offers',
 ] as const;
 
 export type MessageCategory = (typeof MESSAGE_CATEGORIES)[number];

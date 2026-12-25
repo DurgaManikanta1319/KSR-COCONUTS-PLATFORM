@@ -92,6 +92,11 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: state.t('Back', 'వెనుకకు'),
+          onPressed: () => state.goBackOrHome(),
+        ),
         title: Text(
           state.t('Wholesale & Events', 'హోల్‌సేల్ & శుభకార్యాలు'),
           style: tt.headlineMedium,

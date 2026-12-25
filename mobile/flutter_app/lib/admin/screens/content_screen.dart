@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../widgets/shared_widgets.dart';
 import '../state/admin_state.dart';
 import '../theme/admin_theme.dart';
@@ -26,7 +28,8 @@ class _ContentScreenState extends State<ContentScreen> with SingleTickerProvider
   final _upiIdCtrl = TextEditingController();
   final _upiPayeeCtrl = TextEditingController();
 
-  // About Us (EN + TE + Founder Image & Badge)
+  // About Us (EN + TE + Founder Image & Badge) & Home Hero Image
+  final _heroImgCtrl = TextEditingController();
   final _aboutImgCtrl = TextEditingController();
   final _aboutBadgeEnCtrl = TextEditingController();
   final _aboutBadgeTeCtrl = TextEditingController();
@@ -98,6 +101,7 @@ class _ContentScreenState extends State<ContentScreen> with SingleTickerProvider
     _waGreetCtrl.dispose();
     _upiIdCtrl.dispose();
     _upiPayeeCtrl.dispose();
+    _heroImgCtrl.dispose();
     _aboutImgCtrl.dispose();
     _aboutBadgeEnCtrl.dispose();
     _aboutBadgeTeCtrl.dispose();
@@ -159,6 +163,7 @@ class _ContentScreenState extends State<ContentScreen> with SingleTickerProvider
       _upiIdCtrl.text = (s['upi']?['upiId'] ?? '').toString();
       _upiPayeeCtrl.text = (s['upi']?['payeeName'] ?? '').toString();
 
+      _heroImgCtrl.text = (s['heroImage'] ?? '').toString();
       _aboutImgCtrl.text = (s['aboutUs']?['founderImage'] ?? '').toString();
       _aboutBadgeEnCtrl.text = (s['aboutUs']?['badgeEn'] ?? 'ETHAKOTA HERITAGE').toString();
       _aboutBadgeTeCtrl.text = (s['aboutUs']?['badgeTe'] ?? 'ఈతకోట వారసత్వం').toString();
@@ -240,6 +245,7 @@ class _ContentScreenState extends State<ContentScreen> with SingleTickerProvider
         'upiId': _upiIdCtrl.text.trim(),
         'payeeName': _upiPayeeCtrl.text.trim(),
       };
+      updated['heroImage'] = _heroImgCtrl.text.trim();
       updated['aboutUs'] = {
         ...((_settings['aboutUs'] as Map?) ?? {}),
         'founderImage': _aboutImgCtrl.text.trim(),
@@ -630,6 +636,44 @@ class _ContentScreenState extends State<ContentScreen> with SingleTickerProvider
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const Text('Home Hero Image (MongoDB)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _heroImgCtrl,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(labelText: 'Home Hero Image URL / Uploaded Data'),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            if (_heroImgCtrl.text.trim().isNotEmpty) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: KsrImage(path: _heroImgCtrl.text.trim(), width: 64, height: 48),
+                              ),
+                              const SizedBox(width: 10),
+                            ],
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  final picked = await ImagePicker().pickImage(
+                                    source: ImageSource.gallery,
+                                    maxWidth: 1400,
+                                    imageQuality: 85,
+                                  );
+                                  if (picked == null) return;
+                                  final bytes = await picked.readAsBytes();
+                                  setState(() {
+                                    _heroImgCtrl.text = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                                  });
+                                },
+                                icon: const Icon(Icons.photo_library_rounded, size: 18),
+                                label: const Text('Swap Hero Image from Device'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
                         const Text('About Us & Farm Story (EN & TE)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                         const SizedBox(height: 12),
                         TextField(controller: _aboutImgCtrl, decoration: const InputDecoration(labelText: 'Founder / Farm Image URL')),
