@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../widgets/shared_widgets.dart';
 import '../state/admin_state.dart';
 import '../theme/admin_theme.dart';
 import '../widgets/admin_widgets.dart';
@@ -72,7 +75,40 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   onChanged: (v) => setLocal(() => category = v ?? 'harvesting'),
                 ),
                 const SizedBox(height: 10),
-                TextField(controller: srcCtrl, decoration: const InputDecoration(labelText: 'Image URL *')),
+                TextField(
+                  controller: srcCtrl,
+                  onChanged: (_) => setLocal(() {}),
+                  decoration: const InputDecoration(labelText: 'Image URL / Uploaded Data *'),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (srcCtrl.text.trim().isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: KsrImage(path: srcCtrl.text.trim(), width: 48, height: 48),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await ImagePicker().pickImage(
+                            source: ImageSource.gallery,
+                            maxWidth: 1200,
+                            imageQuality: 80,
+                          );
+                          if (picked == null) return;
+                          final bytes = await picked.readAsBytes();
+                          final dataUrl = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                          setLocal(() => srcCtrl.text = dataUrl);
+                        },
+                        icon: const Icon(Icons.photo_library_rounded, size: 18),
+                        label: const Text('Pick Photo from Device'),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -169,17 +205,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                       AdminErrorBanner(message: _error!, onRetry: _load),
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(10),
-                                      child: Image.network(
-                                        (g['src'] ?? '').toString(),
+                                      child: KsrImage(
+                                        path: (g['src'] ?? '').toString(),
                                         width: 56,
                                         height: 56,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => Container(
-                                          width: 56,
-                                          height: 56,
-                                          color: AdminColors.cardElevated,
-                                          child: const Icon(Icons.image_not_supported_outlined, size: 22),
-                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 12),

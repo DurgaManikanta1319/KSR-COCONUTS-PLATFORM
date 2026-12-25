@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
-import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, X, Upload } from 'lucide-react';
 
 interface GalleryDoc {
   _id: string;
@@ -204,13 +204,62 @@ export default function AdminGalleryPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-neutral-400 mb-1">Image URL / Path</label>
-              <input
-                required
-                value={form.src}
-                onChange={(e) => setForm({ ...form, src: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
-              />
+              <label className="block text-xs text-neutral-400 mb-1">Image URL / Upload from Device (Saved in MongoDB)</label>
+              <div className="flex items-center gap-2">
+                <input
+                  required
+                  value={form.src}
+                  onChange={(e) => setForm({ ...form, src: e.target.value })}
+                  className="flex-1 px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-sm text-white"
+                  placeholder="https://... or upload an image"
+                />
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-semibold cursor-pointer shrink-0 transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result !== 'string') return;
+                        const img = new window.Image();
+                        img.onload = () => {
+                          const maxDim = 1200;
+                          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                          const canvas = document.createElement('canvas');
+                          canvas.width = Math.round(img.width * scale);
+                          canvas.height = Math.round(img.height * scale);
+                          const ctx = canvas.getContext('2d');
+                          if (ctx) {
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            setForm((prev) => ({ ...prev, src: canvas.toDataURL('image/jpeg', 0.82) }));
+                          } else {
+                            setForm((prev) => ({ ...prev, src: reader.result as string }));
+                          }
+                        };
+                        img.src = reader.result;
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
+              {form.src && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img
+                    src={form.src}
+                    alt="Preview"
+                    className="w-14 h-14 rounded-lg object-cover border border-white/10 bg-black/40"
+                  />
+                  <span className="text-[11px] text-neutral-400">
+                    {form.src.startsWith('data:image/') ? 'Uploaded image ready to save to MongoDB' : 'External / static image path'}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
