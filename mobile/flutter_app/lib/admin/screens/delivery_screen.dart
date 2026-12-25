@@ -38,13 +38,34 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     }
   }
 
+  static const Map<String, Map<String, dynamic>> _zoneRuleDefaults = {
+    'local': {'minOrderQty': 50, 'perPieceCharge': 2, 'orderRequirement': 'Same-day delivery'},
+    'rajahmundry': {'minOrderQty': 800, 'perPieceCharge': 2, 'orderRequirement': 'Order 1 day in advance'},
+    'kakinada': {'minOrderQty': 800, 'perPieceCharge': 2, 'orderRequirement': 'Order 1 day in advance'},
+    'amalapuram': {'minOrderQty': 800, 'perPieceCharge': 2, 'orderRequirement': 'Order 1 day in advance'},
+    'yanam': {'minOrderQty': 800, 'perPieceCharge': 3, 'orderRequirement': 'Order 1 day in advance'},
+    'samalkot': {'minOrderQty': 50, 'perPieceCharge': 2, 'orderRequirement': 'Confirm delivery schedule'},
+    'westGodavari': {'minOrderQty': 50, 'perPieceCharge': 2, 'orderRequirement': 'Confirm delivery schedule'},
+  };
+
   Future<void> _openEditor([Map<String, dynamic>? existing]) async {
     final isEdit = existing != null;
-    final keyCtrl = TextEditingController(text: existing?['key']?.toString() ?? '');
+    final zKey = existing?['key']?.toString() ?? '';
+    final defRule = _zoneRuleDefaults[zKey];
+    final keyCtrl = TextEditingController(text: zKey);
     final nameCtrl = TextEditingController(text: existing?['name']?['en']?.toString() ?? '');
     final distCtrl = TextEditingController(text: existing?['distance']?.toString() ?? '0 - 15 km');
     final feeCtrl = TextEditingController(text: (existing?['baseFee'] ?? 50).toString());
     final freeQtyCtrl = TextEditingController(text: (existing?['freeQty'] ?? 20).toString());
+    final minOrderCtrl = TextEditingController(
+      text: (existing?['minOrderQty'] ?? defRule?['minOrderQty'] ?? 50).toString(),
+    );
+    final perPieceCtrl = TextEditingController(
+      text: (existing?['perPieceCharge'] ?? defRule?['perPieceCharge'] ?? 2).toString(),
+    );
+    final reqCtrl = TextEditingController(
+      text: (existing?['orderRequirement'] ?? defRule?['orderRequirement'] ?? 'Same-day delivery').toString(),
+    );
     final timeCtrl = TextEditingController(text: existing?['timeRange']?.toString() ?? '2 - 4 Hours');
     final truckCtrl = TextEditingController(text: existing?['truckTime']?.toString() ?? 'Morning 6 AM');
     final pinsCtrl = TextEditingController(
@@ -72,6 +93,15 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                   Expanded(child: TextField(controller: freeQtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Free Qty'))),
                 ],
               ),
+              Row(
+                children: [
+                  Expanded(child: TextField(controller: minOrderCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min Order (pcs)'))),
+                  const SizedBox(width: 8),
+                  Expanded(child: TextField(controller: perPieceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Charge ₹/piece'))),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(controller: reqCtrl, decoration: const InputDecoration(labelText: 'Order Requirement *')),
               const SizedBox(height: 10),
               TextField(controller: timeCtrl, decoration: const InputDecoration(labelText: 'Delivery Time Range *')),
               const SizedBox(height: 10),
@@ -97,6 +127,9 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 'distance': distCtrl.text.trim(),
                 'baseFee': double.tryParse(feeCtrl.text.trim()) ?? 0,
                 'freeQty': int.tryParse(freeQtyCtrl.text.trim()) ?? 1,
+                'minOrderQty': int.tryParse(minOrderCtrl.text.trim()) ?? 50,
+                'perPieceCharge': double.tryParse(perPieceCtrl.text.trim()) ?? 2,
+                'orderRequirement': reqCtrl.text.trim(),
                 'timeRange': timeCtrl.text.trim(),
                 'truckTime': truckCtrl.text.trim(),
                 'pinCodes': pins,
@@ -150,6 +183,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                     ..._zones.map((z) {
                       final id = z['_id'].toString();
                       final active = z['isActive'] == true;
+                      final showInApp = z['showInApp'] != false;
+                      final defRule = _zoneRuleDefaults[z['key']?.toString() ?? ''];
+                      final minOrder = z['minOrderQty'] ?? defRule?['minOrderQty'] ?? 50;
+                      final perPiece = z['perPieceCharge'] ?? defRule?['perPieceCharge'] ?? 2;
+                      final req = (z['orderRequirement'] ?? defRule?['orderRequirement'] ?? 'Same-day delivery').toString();
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: AdminCard(
@@ -165,22 +203,42 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${z['distance']} • Fee: ${formatCurrency(z['baseFee'])} • Free ≥ ${z['freeQty']} pcs',
-                                      style: const TextStyle(fontSize: 12, color: AdminColors.textSecondary),
+                                      'Min: $minOrder pcs • ₹$perPiece/piece • $req',
+                                      style: const TextStyle(fontSize: 12, color: AdminColors.emerald, fontWeight: FontWeight.w600),
                                     ),
+                                    const SizedBox(height: 2),
                                     Text(
-                                      'ETA: ${z['timeRange']} • ${z['truckTime']}',
+                                      '${z['distance']} • ETA: ${z['timeRange']}',
                                       style: const TextStyle(fontSize: 11, color: AdminColors.textMuted),
                                     ),
                                   ],
                                 ),
                               ),
-                              Switch(
-                                value: active,
-                                onChanged: (v) async {
-                                  await AdminStateScope.of(context).api.patchJson('/api/admin/delivery/$id', {'isActive': v});
-                                  await _load();
-                                },
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('App', style: TextStyle(fontSize: 10, color: AdminColors.textMuted)),
+                                  Switch(
+                                    value: showInApp,
+                                    onChanged: (v) async {
+                                      await AdminStateScope.of(context).api.patchJson('/api/admin/delivery/$id', {'showInApp': v});
+                                      await _load();
+                                    },
+                                  ),
+                                ],
+                              ),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('Web', style: TextStyle(fontSize: 10, color: AdminColors.textMuted)),
+                                  Switch(
+                                    value: active,
+                                    onChanged: (v) async {
+                                      await AdminStateScope.of(context).api.patchJson('/api/admin/delivery/$id', {'isActive': v});
+                                      await _load();
+                                    },
+                                  ),
+                                ],
                               ),
                               IconButton(
                                 onPressed: () => _openEditor(z),

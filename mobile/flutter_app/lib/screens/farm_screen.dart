@@ -191,7 +191,7 @@ class FarmScreen extends StatelessWidget {
             ),
           ],
 
-          if (data.settings.showDelivery) ...[
+          if (data.settings.showDelivery && data.deliveryZones.any((z) => z.showInApp)) ...[
             const SizedBox(height: 22),
             Text(state.t('Delivery Zones & Rates', 'డెలివరీ ప్రాంతాలు & ధరలు'), style: tt.titleLarge),
             const SizedBox(height: 10),
@@ -202,20 +202,18 @@ class FarmScreen extends StatelessWidget {
                 border: Border.all(color: cs.outline),
               ),
               child: Column(
-                children: data.deliveryZones.map((z) {
-                  final isPerPiece = state.isPerPieceDeliveryZone(z.key);
+                children: data.deliveryZones.where((z) => z.showInApp).map((z) {
                   final minQty = state.minQtyForDeliveryZone(z.key);
-                  final advNote = z.key != 'local' ? ' • Order 1 day before' : '';
-                  final cleanTime = z.timeRange.replaceAll(RegExp(r'\s*\(Order 1 day before\)', caseSensitive: false), '');
-                  final subText = isPerPiece
-                      ? '${z.distance} • $cleanTime • Min $minQty pcs (No free delivery)$advNote'
-                      : '${z.distance} • $cleanTime • Free ≥ ${z.freeQty} pcs$advNote';
+                  final perPiece = state.perPieceChargeForDeliveryZone(z.key);
+                  final req = state.orderRequirementForDeliveryZone(z.key);
+                  final cleanTime = z.timeRange.replaceAll(RegExp(r'\s*\((Order 1 day before|Confirm delivery schedule)\)', caseSensitive: false), '');
+                  final subText = '${z.distance} • $cleanTime • Min $minQty pcs • $req';
                   return ListTile(
                     leading: Icon(Icons.local_shipping_outlined, color: cs.primary),
                     title: Text(z.name.of(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                     subtitle: Text(subText, style: const TextStyle(fontSize: 12)),
                     trailing: Text(
-                      isPerPiece ? '₹2/pc' : '₹${z.baseFee}',
+                      '₹$perPiece/pc',
                       style: TextStyle(fontWeight: FontWeight.w800, color: cs.secondary),
                     ),
                   );

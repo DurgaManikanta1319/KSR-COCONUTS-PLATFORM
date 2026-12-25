@@ -101,17 +101,30 @@ export const Delivery: React.FC = () => {
 
   const currentZone = zones.find(z => z.key === selectedZone) || zones[0];
 
-  const isPerPieceZone = (key: string) =>
-    key === 'local' || key === 'rajahmundry' || key === 'kakinada' || key === 'amalapuram';
+  const isPerPieceZone = (_key: string) => true;
+
+  const getPerPieceCharge = (key: string) => {
+    if (key === 'yanam') return 3;
+    return 2;
+  };
 
   const getMinQtyForZone = (key: string) => {
-    if (key === 'local') return 50;
-    if (key === 'rajahmundry' || key === 'kakinada' || key === 'amalapuram') return 800;
-    return 10;
+    if (key === 'rajahmundry' || key === 'kakinada' || key === 'amalapuram' || key === 'yanam') return 800;
+    return 50;
+  };
+
+  const getOrderRequirement = (key: string) => {
+    if (key === 'local') return language === 'en' ? 'Same-day delivery' : 'అదే రోజు డెలివరీ';
+    if (key === 'samalkot' || key === 'westGodavari') {
+      return language === 'en' ? 'Confirm delivery schedule' : 'డెలివరీ షెడ్యూల్ నిర్ధారించండి';
+    }
+    return language === 'en' ? 'Order 1 day in advance' : '1 రోజు ముందుగా ఆర్డర్ చేయాలి';
   };
 
   const minQty = getMinQtyForZone(currentZone.key);
-  const isAdvanceOrder = currentZone.key !== 'local';
+  const perPieceRate = getPerPieceCharge(currentZone.key);
+  const orderRequirement = getOrderRequirement(currentZone.key);
+  const isAdvanceOrder = currentZone.key === 'rajahmundry' || currentZone.key === 'kakinada' || currentZone.key === 'amalapuram' || currentZone.key === 'yanam';
 
   // Perform estimator calculation on input changes
   useEffect(() => {
@@ -121,35 +134,20 @@ export const Delivery: React.FC = () => {
       return;
     }
 
-    const hasAdvanceText = currentZone.timeRange.toLowerCase().includes('1 day');
-    const advanceSuffix = isAdvanceOrder && !hasAdvanceText
-      ? (language === 'en' ? ' • Order 1 day before' : ' • 1 రోజు ముందుగా ఆర్డర్ చేయాలి')
-      : '';
-
-    if (isPerPieceZone(currentZone.key)) {
-      setFee(`₹${quantity * 2} (₹2/pc)`);
-      setTime(`${currentZone.timeRange}${advanceSuffix}`);
-      return;
-    }
-
-    if (quantity >= currentZone.freeQty) {
-      setFee(language === 'en' ? 'Free Delivery' : 'ఉచిత డెలివరీ');
-    } else {
-      setFee(`₹${currentZone.baseFee}`);
-    }
-
-    setTime(`${currentZone.timeRange}${advanceSuffix}`);
-  }, [selectedZone, quantity, currentZone, language, minQty, isAdvanceOrder]);
+    setFee(`₹${quantity * perPieceRate} (₹${perPieceRate}/pc)`);
+    const cleanTime = currentZone.timeRange.replace(/\s*\((Order 1 day before|Confirm delivery schedule)\)/i, '');
+    setTime(`${cleanTime} • ${orderRequirement}`);
+  }, [selectedZone, quantity, currentZone, language, minQty, perPieceRate, orderRequirement]);
 
   const handleBookOrder = () => {
     if (quantity < minQty) return;
 
-    const advanceNote = isAdvanceOrder ? '\n• *Advance Notice*: Ordered 1 day before delivery' : '';
     const message = `Hello KSR COCONUTS, I would like to book a delivery:
 • *Zone*: ${currentZone.name} (${currentZone.distance})
 • *Quantity*: ${quantity} Coconuts
 • *Est. Delivery Fee*: ${fee}
-• *Est. Delivery Time*: ${time}${advanceNote}
+• *Order Requirement*: ${orderRequirement}
+• *Est. Delivery Time*: ${time}
 
 Please confirm today's prices and coordinate my dispatch.`;
 
@@ -317,13 +315,9 @@ Please confirm today's prices and coordinate my dispatch.`;
                     className="w-full bg-cream-soft dark:bg-[#0c1e13]/85 border border-card-border rounded-xl px-4 py-3.5 text-sm focus:outline-none focus:border-primary text-text-base font-semibold"
                   />
                   <span className="block text-[10px] text-neutral-500 font-semibold mt-2.5">
-                    {isPerPieceZone(currentZone.key)
-                      ? (language === 'en'
-                          ? `*Min order ${minQty} pieces. Delivery charge ₹2 per piece (no free delivery).${isAdvanceOrder ? ' Must order 1 day before.' : ''}`
-                          : `*కనీస ఆర్డర్ ${minQty} పీసులు. డెలివరీ పీస్‌కు ₹2 (ఉచిత డెలివరీ లేదు).${isAdvanceOrder ? ' 1 రోజు ముందుగా ఆర్డర్ చేయాలి.' : ''}`)
-                      : (language === 'en'
-                          ? `*Min order ${minQty} pieces. Orders ≥ ${currentZone.freeQty} qualify for free delivery. Must order 1 day before.`
-                          : `*కనీస ఆర్డర్ ${minQty} ముక్కలు. ఉచిత డెలివరీ కోసం ఆర్డర్లు ≥ ${currentZone.freeQty} ఉండాలి. 1 రోజు ముందుగా ఆర్డర్ చేయాలి.`)}
+                    {language === 'en'
+                      ? `*Min order ${minQty} pieces. Delivery charge ₹${perPieceRate} per piece (no free delivery). ${orderRequirement}.`
+                      : `*కనీస ఆర్డర్ ${minQty} పీసులు. డెలివరీ పీస్‌కు ₹${perPieceRate} (ఉచిత డెలివరీ లేదు). ${orderRequirement}.`}
                   </span>
                 </div>
 

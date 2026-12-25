@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
@@ -217,6 +218,7 @@ class _CartScreenState extends State<CartScreen> {
                         initialValue: state.selectedZoneKey,
                         isExpanded: true,
                         items: state.siteData.deliveryZones
+                            .where((z) => z.showInApp)
                             .map(
                               (z) {
                                 final adv = z.key != 'local' && !z.timeRange.toLowerCase().contains('1 day')
@@ -238,64 +240,30 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       if (zone != null) ...[
                         const SizedBox(height: 12),
-                        if (state.isPerPieceDeliveryZone(zone.key)) ...[
-                          Text(
-                            () {
-                              final minQty = state.minQtyForDeliveryZone(zone.key);
-                              final adv = zone.key != 'local'
-                                  ? state.t(' • Order 1 day before', ' • 1 రోజు ముందుగా ఆర్డర్ చేయాలి')
-                                  : '';
-                              if (state.totalCartCount < minQty) {
-                                return state.t(
-                                  'Min $minQty pcs required for ${zone.name.en} (₹2/pc, no free delivery)$adv',
-                                  '${zone.name.te} కు కనీసం $minQty పీసులు అవసరం (పీస్‌కు ₹2, ఉచిత డెలివరీ లేదు)$adv',
-                                );
-                              }
+                        Text(
+                          () {
+                            final minQty = state.minQtyForDeliveryZone(zone.key);
+                            final perPiece = state.perPieceChargeForDeliveryZone(zone.key);
+                            final req = state.orderRequirementForDeliveryZone(zone.key);
+                            if (state.totalCartCount < minQty) {
                               return state.t(
-                                'Delivery: ₹${state.totalCartCount * 2} (₹2/pc, no free delivery)$adv',
-                                'డెలివరీ: ₹${state.totalCartCount * 2} (పీస్‌కు ₹2, ఉచిత డెలివరీ లేదు)$adv',
+                                'Min $minQty pcs required for ${zone.name.en} (₹$perPiece/pc, no free delivery) • $req',
+                                '${zone.name.te} కు కనీసం $minQty పీసులు అవసరం (పీస్‌కు ₹$perPiece, ఉచిత డెలివరీ లేదు) • $req',
                               );
-                            }(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: state.totalCartCount >= state.minQtyForDeliveryZone(zone.key)
-                                  ? cs.tertiary
-                                  : cs.secondary,
-                            ),
+                            }
+                            return state.t(
+                              'Delivery: ₹${state.totalCartCount * perPiece} (₹$perPiece/pc, no free delivery) • $req',
+                              'డెలివరీ: ₹${state.totalCartCount * perPiece} (పీస్‌కు ₹$perPiece, ఉచిత డెలివరీ లేదు) • $req',
+                            );
+                          }(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: state.totalCartCount >= state.minQtyForDeliveryZone(zone.key)
+                                ? cs.tertiary
+                                : cs.secondary,
                           ),
-                        ] else ...[
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              value: (state.totalCartCount / zone.freeQty).clamp(0.0, 1.0),
-                              minHeight: 7,
-                              backgroundColor: cs.outline.withValues(alpha: 0.35),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                state.totalCartCount >= zone.freeQty
-                                    ? const Color(0xFF42B877)
-                                    : cs.secondary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            state.totalCartCount >= zone.freeQty
-                                ? state.t(
-                                    '🎉 Free delivery unlocked for ${zone.name.en}! (Order 1 day before)',
-                                    '🎉 ${zone.name.te} కు ఉచిత డెలివరీ లభించింది! (1 రోజు ముందుగా ఆర్డర్ చేయాలి)',
-                                  )
-                                : state.t(
-                                    'Add ${zone.freeQty - state.totalCartCount} more items for FREE delivery (or ₹${zone.baseFee} fee) • Order 1 day before',
-                                    'ఉచిత డెలివరీ కోసం ఇంకా ${zone.freeQty - state.totalCartCount} ఐటమ్స్ చేర్చండి (లేదా ₹${zone.baseFee}) • 1 రోజు ముందుగా ఆర్డర్ చేయాలి',
-                                  ),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: state.totalCartCount >= zone.freeQty ? cs.tertiary : cs.secondary,
-                            ),
-                          ),
-                        ],
+                        ),
                       ],
                       const SizedBox(height: 12),
                       Text(

@@ -569,28 +569,33 @@ class AppState extends ChangeNotifier {
   double get cartSubtotal =>
       _cart.values.fold(0.0, (sum, item) => sum + item.lineTotal);
 
-  bool isPerPieceDeliveryZone(String key) =>
-      key == 'local' ||
-      key == 'rajahmundry' ||
-      key == 'kakinada' ||
-      key == 'amalapuram';
+  bool isPerPieceDeliveryZone(String key) => true;
+
+  int perPieceChargeForDeliveryZone(String key) => key == 'yanam' ? 3 : 2;
 
   int minQtyForDeliveryZone(String key) {
-    if (key == 'local') return 50;
-    if (key == 'rajahmundry' || key == 'kakinada' || key == 'amalapuram') {
+    if (key == 'rajahmundry' ||
+        key == 'kakinada' ||
+        key == 'amalapuram' ||
+        key == 'yanam') {
       return 800;
     }
-    return 10;
+    return 50;
+  }
+
+  String orderRequirementForDeliveryZone(String key) {
+    if (key == 'local') return 'Same-day delivery';
+    if (key == 'samalkot' || key == 'westGodavari') {
+      return 'Confirm delivery schedule';
+    }
+    return 'Order 1 day in advance';
   }
 
   int get deliveryFee {
     if (_cart.isEmpty) return 0;
     final zone = currentZone;
     if (zone == null) return 0;
-    if (isPerPieceDeliveryZone(zone.key)) {
-      return totalCartCount * 2;
-    }
-    return totalCartCount >= zone.freeQty ? 0 : zone.baseFee;
+    return totalCartCount * perPieceChargeForDeliveryZone(zone.key);
   }
 
   double get couponDiscount =>

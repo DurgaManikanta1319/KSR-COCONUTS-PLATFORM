@@ -94,6 +94,7 @@ class DeliveryZone {
   final int freeQty;
   final String timeRange;
   final String truckTime;
+  final bool showInApp;
 
   const DeliveryZone({
     required this.key,
@@ -103,6 +104,7 @@ class DeliveryZone {
     required this.freeQty,
     required this.timeRange,
     required this.truckTime,
+    this.showInApp = true,
   });
 
   factory DeliveryZone.fromJson(Map<String, dynamic> json) {
@@ -114,6 +116,7 @@ class DeliveryZone {
       freeQty: (json['freeQty'] is num) ? (json['freeQty'] as num).toInt() : 100,
       timeRange: (json['timeRange'] ?? '').toString(),
       truckTime: (json['truckTime'] ?? '').toString(),
+      showInApp: json['showInApp'] != false,
     );
   }
 }
