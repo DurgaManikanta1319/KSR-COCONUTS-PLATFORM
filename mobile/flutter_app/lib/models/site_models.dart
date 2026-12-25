@@ -92,6 +92,9 @@ class DeliveryZone {
   final String distance;
   final int baseFee;
   final int freeQty;
+  final int? minOrderQty;
+  final int? perPieceCharge;
+  final String? orderRequirement;
   final String timeRange;
   final String truckTime;
   final bool showInApp;
@@ -102,6 +105,9 @@ class DeliveryZone {
     required this.distance,
     required this.baseFee,
     required this.freeQty,
+    this.minOrderQty,
+    this.perPieceCharge,
+    this.orderRequirement,
     required this.timeRange,
     required this.truckTime,
     this.showInApp = true,
@@ -114,6 +120,9 @@ class DeliveryZone {
       distance: (json['distance'] ?? '').toString(),
       baseFee: (json['baseFee'] is num) ? (json['baseFee'] as num).toInt() : 0,
       freeQty: (json['freeQty'] is num) ? (json['freeQty'] as num).toInt() : 100,
+      minOrderQty: (json['minOrderQty'] is num) ? (json['minOrderQty'] as num).toInt() : null,
+      perPieceCharge: (json['perPieceCharge'] is num) ? (json['perPieceCharge'] as num).toInt() : null,
+      orderRequirement: json['orderRequirement']?.toString(),
       timeRange: (json['timeRange'] ?? '').toString(),
       truckTime: (json['truckTime'] ?? '').toString(),
       showInApp: json['showInApp'] != false,

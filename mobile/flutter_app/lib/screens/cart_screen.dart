@@ -242,9 +242,9 @@ class _CartScreenState extends State<CartScreen> {
                         const SizedBox(height: 12),
                         Text(
                           () {
-                            final minQty = state.minQtyForDeliveryZone(zone.key);
-                            final perPiece = state.perPieceChargeForDeliveryZone(zone.key);
-                            final req = state.orderRequirementForDeliveryZone(zone.key);
+                            final minQty = state.minQtyForDeliveryZone(zone.key, zone: zone);
+                            final perPiece = state.perPieceChargeForDeliveryZone(zone.key, zone: zone);
+                            final req = state.orderRequirementForDeliveryZone(zone.key, zone: zone);
                             if (state.totalCartCount < minQty) {
                               return state.t(
                                 'Min $minQty pcs required for ${zone.name.en} (₹$perPiece/pc, no free delivery) • $req',

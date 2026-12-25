@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../widgets/shared_widgets.dart';
 import '../state/admin_state.dart';
 import '../theme/admin_theme.dart';
 import '../widgets/admin_widgets.dart';
@@ -92,8 +95,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isEdit ? 'Edit Product' : 'Add Product'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(isEdit ? 'Edit Product' : 'Add Product'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -126,7 +130,40 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              TextField(controller: imageCtrl, decoration: const InputDecoration(labelText: 'Image URL')),
+              TextField(
+                controller: imageCtrl,
+                onChanged: (_) => setLocal(() {}),
+                decoration: const InputDecoration(labelText: 'Image URL / Uploaded Data'),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  if (imageCtrl.text.trim().isNotEmpty) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: KsrImage(path: imageCtrl.text.trim(), width: 48, height: 48),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await ImagePicker().pickImage(
+                          source: ImageSource.gallery,
+                          maxWidth: 1200,
+                          imageQuality: 80,
+                        );
+                        if (picked == null) return;
+                        final bytes = await picked.readAsBytes();
+                        final dataUrl = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                        setLocal(() => imageCtrl.text = dataUrl);
+                      },
+                      icon: const Icon(Icons.photo_library_rounded, size: 18),
+                      label: const Text('Pick Photo from Device'),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -163,6 +200,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             child: Text(isEdit ? 'Save' : 'Create'),
           ),
         ],
+        ),
       ),
     );
 

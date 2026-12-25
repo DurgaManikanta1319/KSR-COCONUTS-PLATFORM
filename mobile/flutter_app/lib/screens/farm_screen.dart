@@ -203,9 +203,9 @@ class FarmScreen extends StatelessWidget {
               ),
               child: Column(
                 children: data.deliveryZones.where((z) => z.showInApp).map((z) {
-                  final minQty = state.minQtyForDeliveryZone(z.key);
-                  final perPiece = state.perPieceChargeForDeliveryZone(z.key);
-                  final req = state.orderRequirementForDeliveryZone(z.key);
+                  final minQty = state.minQtyForDeliveryZone(z.key, zone: z);
+                  final perPiece = state.perPieceChargeForDeliveryZone(z.key, zone: z);
+                  final req = state.orderRequirementForDeliveryZone(z.key, zone: z);
                   final cleanTime = z.timeRange.replaceAll(RegExp(r'\s*\((Order 1 day before|Confirm delivery schedule)\)', caseSensitive: false), '');
                   final subText = '${z.distance} • $cleanTime • Min $minQty pcs • $req';
                   return ListTile(
