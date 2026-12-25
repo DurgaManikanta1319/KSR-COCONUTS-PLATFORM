@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../state/admin_state.dart';
 import '../theme/admin_theme.dart';
 import '../widgets/admin_widgets.dart';
+import '../widgets/android_notification_preview.dart';
 import 'messages_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -68,6 +69,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
       showAdminSnack(context, 'Title and message are required.', isError: true);
       return;
     }
+    final confirmed = await showAndroidNotificationPreview(
+      context,
+      title: _titleCtrl.text.trim(),
+      message: _msgCtrl.text.trim(),
+      confirmLabel: 'Confirm & Push Now',
+    );
+    if (confirmed != true || !mounted) return;
+
     setState(() => _sending = true);
     try {
       await AdminStateScope.of(context).api.postJson('/api/admin/notifications', {
@@ -193,13 +202,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                             ],
                           ),
                           const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: _sending ? null : _send,
-                              icon: const Icon(Icons.send_rounded, size: 18),
-                              label: Text(_sending ? 'Sending...' : 'Broadcast Android Push & Alert'),
-                            ),
+                          Row(
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => showAndroidNotificationPreview(
+                                  context,
+                                  title: _titleCtrl.text,
+                                  message: _msgCtrl.text,
+                                  showConfirm: false,
+                                ),
+                                icon: const Icon(Icons.visibility_rounded, size: 18),
+                                label: const Text('Preview'),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: _sending ? null : _send,
+                                  icon: const Icon(Icons.send_rounded, size: 18),
+                                  label: Text(_sending ? 'Sending...' : 'Preview & Push'),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

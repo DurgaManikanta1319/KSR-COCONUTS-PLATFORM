@@ -11,8 +11,10 @@ import {
   Sparkles,
   Trash2,
   X,
+  Eye,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
+import AndroidNotificationPreviewModal from '@/components/admin/AndroidNotificationPreviewModal';
 
 interface MessageTemplateDoc {
   _id: string;
@@ -71,6 +73,17 @@ export default function AdminMessagesPage() {
   const [pushTarget, setPushTarget] = useState<MessageTemplateDoc | null>(null);
   const [pushVars, setPushVars] = useState<Record<string, string>>({});
   const [pushScheduleAt, setPushScheduleAt] = useState('');
+  const [pushPreviewOpen, setPushPreviewOpen] = useState(false);
+
+  const resolvePreviewText = (raw: string) => {
+    let out = raw;
+    for (const [k, v] of Object.entries(pushVars)) {
+      if (v.trim()) {
+        out = out.replace(new RegExp(`\\{${k}\\}`, 'g'), v.trim());
+      }
+    }
+    return out;
+  };
   const [pushing, setPushing] = useState(false);
 
   const loadMessages = useCallback(async () => {
@@ -202,8 +215,13 @@ export default function AdminMessagesPage() {
     setPushTarget(doc);
   };
 
-  const sendPush = async (e: React.FormEvent) => {
+  const sendPush = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!pushTarget) return;
+    setPushPreviewOpen(true);
+  };
+
+  const confirmAndSendPush = async () => {
     if (!pushTarget) return;
     setPushing(true);
     try {
@@ -222,6 +240,7 @@ export default function AdminMessagesPage() {
           ? `Scheduled "${pushTarget.trigger}" notification.`
           : `Pushed "${pushTarget.trigger}" notification live!`
       );
+      setPushPreviewOpen(false);
       setPushTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to push notification');
@@ -578,7 +597,7 @@ export default function AdminMessagesPage() {
               />
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPushTarget(null)}
@@ -587,16 +606,36 @@ export default function AdminMessagesPage() {
                 Cancel
               </button>
               <button
+                type="button"
+                onClick={() => setPushPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white"
+              >
+                <Eye className="w-4 h-4" />
+                <span>Preview</span>
+              </button>
+              <button
                 type="submit"
                 disabled={pushing}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
-                <span>{pushScheduleAt ? 'Schedule Auto-Push' : 'Push Notification Now'}</span>
+                <span>{pushScheduleAt ? 'Preview & Schedule' : 'Preview & Push'}</span>
               </button>
             </div>
           </form>
         </div>
+      )}
+
+      {pushTarget && (
+        <AndroidNotificationPreviewModal
+          open={pushPreviewOpen}
+          title={resolvePreviewText(pushTarget.title)}
+          message={resolvePreviewText(pushTarget.message)}
+          confirmLabel={pushScheduleAt ? 'Confirm & Schedule' : 'Confirm & Push Now'}
+          sending={pushing}
+          onClose={() => setPushPreviewOpen(false)}
+          onConfirm={confirmAndSendPush}
+        />
       )}
     </div>
   );

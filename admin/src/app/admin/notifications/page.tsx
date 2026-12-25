@@ -13,8 +13,10 @@ import {
   Megaphone,
   Trash2,
   RefreshCw,
+  Eye,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
+import AndroidNotificationPreviewModal from '@/components/admin/AndroidNotificationPreviewModal';
 import AdminMessagesPage from '../messages/page';
 
 interface NotificationDoc {
@@ -94,6 +96,7 @@ export default function AdminNotificationsPage() {
   const [type, setType] = useState<NotificationDoc['type']>('promo');
 
   const [filterTarget, setFilterTarget] = useState<'all_filter' | NotificationDoc['target']>('all_filter');
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -127,8 +130,18 @@ export default function AdminNotificationsPage() {
     };
   }, [load]);
 
-  const handleSend = async (e: React.FormEvent) => {
+  const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    setFeedback('');
+    if (!title.trim() || !message.trim()) {
+      setError('Title and message are required.');
+      return;
+    }
+    setPreviewOpen(true);
+  };
+
+  const confirmAndSend = async () => {
     setError('');
     setFeedback('');
     if (!title.trim() || !message.trim()) {
@@ -151,6 +164,7 @@ export default function AdminNotificationsPage() {
       setItems((prev) => [data.item, ...prev]);
       setTitle('');
       setMessage('');
+      setPreviewOpen(false);
       setFeedback(
         target === 'website'
           ? 'Alert published to Website!'
@@ -378,15 +392,35 @@ export default function AdminNotificationsPage() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={sending}
-            className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#07110b] font-bold text-sm flex items-center justify-center gap-2 transition-colors"
-          >
-            <Send className="w-4 h-4" />
-            {sending ? 'Sending...' : 'Push Notification Now'}
-          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+            >
+              <Eye className="w-4 h-4" />
+              Preview
+            </button>
+            <button
+              type="submit"
+              disabled={sending}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#07110b] font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              {sending ? 'Sending...' : 'Preview & Push Notification'}
+            </button>
+          </div>
         </form>
+
+        <AndroidNotificationPreviewModal
+          open={previewOpen}
+          title={title}
+          message={message}
+          confirmLabel="Confirm & Push Now"
+          sending={sending}
+          onClose={() => setPreviewOpen(false)}
+          onConfirm={confirmAndSend}
+        />
 
         {/* Sent History & Feed */}
         <div className="lg:col-span-7 bg-[#0b1911] border border-emerald-500/15 rounded-2xl p-5 space-y-4">

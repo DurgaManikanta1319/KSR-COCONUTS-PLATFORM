@@ -325,8 +325,8 @@ export const translations = {
     },
     announcement: {
       badge: "Local Announcement",
-      title: "Free Door Delivery!",
-      desc1: "Enjoy FREE door delivery directly to your doorstep on all local orders within a 5 km radius of our Ethakota orchards.",
+      title: "Local Door Delivery!",
+      desc1: "Local door delivery within a 5 km radius of our Ethakota orchards is ₹2 per piece (no free delivery). Minimum order: 50 pieces.",
       desc2: "Fresh tender and mature coconuts harvested daily from Godavari palms, sorted and delivered within hours.",
       button: "Explore Fresh Coconuts"
     }
@@ -655,8 +655,8 @@ export const translations = {
     },
     announcement: {
       badge: "లోకల్ అనౌన్స్‌మెంట్",
-      title: "ఉచిత డోర్ డెలివరీ!",
-      desc1: "ఈతకోట తోటల నుండి 5 కి.మీ పరిధిలోని అన్ని స్థానిక ఆర్డర్‌లపై నేరుగా మీ ఇంటి వద్దకే ఉచిత డోర్ డెలివరీని ఆస్వాదించండి.",
+      title: "లోకల్ డోర్ డెలివరీ!",
+      desc1: "ఈతకోట తోటల నుండి 5 కి.మీ పరిధిలో డోర్ డెలివరీ పీస్‌కు ₹2 చొప్పున ఉంటుంది (ఉచిత డెలివరీ లేదు). కనీస ఆర్డర్: 50 కొబ్బరికాయలు.",
       desc2: "గోదావరి తీరాల్లో ప్రతిరోజూ కోసిన తాజా లేత మరియు పచ్చి కొబ్బరికాయలు, వర్గీకరించబడి కొన్ని గంటల్లోనే డెలివరీ చేయబడును.",
       button: "తాజా కొబ్బరికాయలను చూడండి"
     }

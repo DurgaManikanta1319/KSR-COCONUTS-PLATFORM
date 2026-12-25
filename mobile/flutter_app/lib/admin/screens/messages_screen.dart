@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+   import 'package:flutter/material.dart';
 import '../state/admin_state.dart';
 import '../theme/admin_theme.dart';
 import '../widgets/admin_widgets.dart';
+import '../widgets/android_notification_preview.dart';
 
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key});
@@ -190,6 +191,17 @@ class _MessagesScreenState extends State<MessagesScreen> {
     }
   }
 
+  String _resolvePreviewText(String raw, Map<String, TextEditingController> ctrls) {
+    var out = raw;
+    for (final entry in ctrls.entries) {
+      final v = entry.value.text.trim();
+      if (v.isNotEmpty) {
+        out = out.replaceAll('{${entry.key}}', v);
+      }
+    }
+    return out;
+  }
+
   Future<void> _openPushModal(Map<String, dynamic> doc) async {
     final keys = _extractPlaceholders('${doc['title'] ?? ''} ${doc['message'] ?? ''}');
     final ctrls = {for (final k in keys) k: TextEditingController()};
@@ -230,15 +242,35 @@ class _MessagesScreenState extends State<MessagesScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          OutlinedButton.icon(
+            onPressed: () => showAndroidNotificationPreview(
+              ctx,
+              title: _resolvePreviewText((doc['title'] ?? doc['trigger'] ?? '').toString(), ctrls),
+              message: _resolvePreviewText((doc['message'] ?? '').toString(), ctrls),
+              showConfirm: false,
+            ),
+            icon: const Icon(Icons.visibility_rounded, size: 16),
+            label: const Text('Preview'),
+          ),
           ElevatedButton.icon(
             onPressed: () async {
+              final resolvedTitle = _resolvePreviewText((doc['title'] ?? doc['trigger'] ?? '').toString(), ctrls);
+              final resolvedBody = _resolvePreviewText((doc['message'] ?? '').toString(), ctrls);
+              final isScheduled = schedCtrl.text.trim().isNotEmpty;
+              final confirmed = await showAndroidNotificationPreview(
+                ctx,
+                title: resolvedTitle,
+                message: resolvedBody,
+                confirmLabel: isScheduled ? 'Confirm & Schedule' : 'Confirm & Push Now',
+              );
+              if (confirmed != true || !ctx.mounted) return;
               final vars = {for (final e in ctrls.entries) e.key: e.value.text.trim()};
               try {
                 await AdminStateScope.of(context).api.postJson('/api/admin/messages', {
                   'action': 'push',
                   'templateId': doc['_id'],
                   'variables': vars,
-                  'scheduledAt': schedCtrl.text.trim().isNotEmpty ? schedCtrl.text.trim() : null,
+                  'scheduledAt': isScheduled ? schedCtrl.text.trim() : null,
                 });
                 if (ctx.mounted) Navigator.pop(ctx, true);
               } catch (e) {
@@ -246,7 +278,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
               }
             },
             icon: const Icon(Icons.send_rounded, size: 16),
-            label: const Text('Push / Schedule'),
+            label: const Text('Preview & Push'),
           ),
         ],
       ),

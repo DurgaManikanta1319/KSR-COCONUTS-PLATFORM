@@ -101,11 +101,34 @@ export const Delivery: React.FC = () => {
 
   const currentZone = zones.find(z => z.key === selectedZone) || zones[0];
 
+  const isPerPieceZone = (key: string) =>
+    key === 'local' || key === 'rajahmundry' || key === 'kakinada' || key === 'amalapuram';
+
+  const getMinQtyForZone = (key: string) => {
+    if (key === 'local') return 50;
+    if (key === 'rajahmundry' || key === 'kakinada' || key === 'amalapuram') return 800;
+    return 10;
+  };
+
+  const minQty = getMinQtyForZone(currentZone.key);
+  const isAdvanceOrder = currentZone.key !== 'local';
+
   // Perform estimator calculation on input changes
   useEffect(() => {
-    if (quantity < 10) {
-      setFee(language === 'en' ? 'Min order 10 pcs' : 'కనీస ఆర్డర్ 10 పిసిలు');
+    if (quantity < minQty) {
+      setFee(language === 'en' ? `Min order ${minQty} pcs` : `కనీస ఆర్డర్ ${minQty} పీసులు`);
       setTime('N/A');
+      return;
+    }
+
+    const hasAdvanceText = currentZone.timeRange.toLowerCase().includes('1 day');
+    const advanceSuffix = isAdvanceOrder && !hasAdvanceText
+      ? (language === 'en' ? ' • Order 1 day before' : ' • 1 రోజు ముందుగా ఆర్డర్ చేయాలి')
+      : '';
+
+    if (isPerPieceZone(currentZone.key)) {
+      setFee(`₹${quantity * 2} (₹2/pc)`);
+      setTime(`${currentZone.timeRange}${advanceSuffix}`);
       return;
     }
 
@@ -115,17 +138,18 @@ export const Delivery: React.FC = () => {
       setFee(`₹${currentZone.baseFee}`);
     }
 
-    setTime(currentZone.timeRange);
-  }, [selectedZone, quantity, currentZone, language]);
+    setTime(`${currentZone.timeRange}${advanceSuffix}`);
+  }, [selectedZone, quantity, currentZone, language, minQty, isAdvanceOrder]);
 
   const handleBookOrder = () => {
-    if (quantity < 10) return;
+    if (quantity < minQty) return;
 
+    const advanceNote = isAdvanceOrder ? '\n• *Advance Notice*: Ordered 1 day before delivery' : '';
     const message = `Hello KSR COCONUTS, I would like to book a delivery:
 • *Zone*: ${currentZone.name} (${currentZone.distance})
 • *Quantity*: ${quantity} Coconuts
 • *Est. Delivery Fee*: ${fee}
-• *Est. Delivery Time*: ${time}
+• *Est. Delivery Time*: ${time}${advanceNote}
 
 Please confirm today's prices and coordinate my dispatch.`;
 
@@ -261,7 +285,14 @@ Please confirm today's prices and coordinate my dispatch.`;
                                 selectedZone === zone.key ? 'text-primary bg-cream' : 'text-text-base'
                               }`}
                             >
-                              <span className="font-semibold">{zone.name}</span>
+                              <span className="font-semibold">
+                                {zone.name}
+                                {zone.key !== 'local' && (
+                                  <span className="ml-1.5 text-[10px] font-bold text-amber-500">
+                                    ({language === 'en' ? 'Order 1 day before' : '1 రోజు ముందు'})
+                                  </span>
+                                )}
+                              </span>
                               <span className={`text-xs font-semibold ${selectedZone === zone.key ? 'text-primary' : 'text-neutral-500'}`}>
                                 {zone.distance}
                               </span>
@@ -280,15 +311,19 @@ Please confirm today's prices and coordinate my dispatch.`;
                   </label>
                   <input
                     type="number"
-                    min={10}
+                    min={minQty}
                     value={quantity}
                     onChange={(e) => setQuantity(Number(e.target.value))}
                     className="w-full bg-cream-soft dark:bg-[#0c1e13]/85 border border-card-border rounded-xl px-4 py-3.5 text-sm focus:outline-none focus:border-primary text-text-base font-semibold"
                   />
                   <span className="block text-[10px] text-neutral-500 font-semibold mt-2.5">
-                    {language === 'en' 
-                      ? `*Min order 10 pieces. Orders ≥ ${currentZone.freeQty} qualify for free delivery locally.`
-                      : `*కనీస ఆర్డర్ 10 ముక్కలు. స్థానికంగా ఉచిత డెలివరీ కోసం ఆర్డర్లు ≥ ${currentZone.freeQty} ఉండాలి.`}
+                    {isPerPieceZone(currentZone.key)
+                      ? (language === 'en'
+                          ? `*Min order ${minQty} pieces. Delivery charge ₹2 per piece (no free delivery).${isAdvanceOrder ? ' Must order 1 day before.' : ''}`
+                          : `*కనీస ఆర్డర్ ${minQty} పీసులు. డెలివరీ పీస్‌కు ₹2 (ఉచిత డెలివరీ లేదు).${isAdvanceOrder ? ' 1 రోజు ముందుగా ఆర్డర్ చేయాలి.' : ''}`)
+                      : (language === 'en'
+                          ? `*Min order ${minQty} pieces. Orders ≥ ${currentZone.freeQty} qualify for free delivery. Must order 1 day before.`
+                          : `*కనీస ఆర్డర్ ${minQty} ముక్కలు. ఉచిత డెలివరీ కోసం ఆర్డర్లు ≥ ${currentZone.freeQty} ఉండాలి. 1 రోజు ముందుగా ఆర్డర్ చేయాలి.`)}
                   </span>
                 </div>
 
@@ -324,8 +359,8 @@ Please confirm today's prices and coordinate my dispatch.`;
                     </div>
                     <p className="mt-1 leading-relaxed font-inter font-light text-neutral-600 dark:text-neutral-400">
                       {language === 'en'
-                        ? 'Enjoy free, contactless door delivery directly to your home or shop within a 5 km radius of Ethakota.'
-                        : 'ఈతకోట నుండి 5 కి.మీల పరిధిలో మీ ఇల్లు లేదా దుకాణానికి నేరుగా ఉచిత, కాంటాక్ట్‌లెస్ డోర్ డెలివరీని ఆస్వాదించండి.'}
+                        ? 'Local (within 5 km): ₹2/pc, min 50 pcs (no free delivery). Rajahmundry, Kakinada & Amalapuram: ₹2/pc, min 800 pcs. All locations outside 5 km must be ordered 1 day in advance.'
+                        : 'ఈతకోట (5 కి.మీ లోపు): పీస్‌కు ₹2, కనీసం 50 పీసులు (ఉచిత డెలివరీ లేదు). రాజమండ్రి, కాకినాడ & అమలాపురం: పీస్‌కు ₹2, కనీసం 800 పీసులు. 5 కి.మీ వెలుపల ఉన్న అన్ని ప్రాంతాలకు 1 రోజు ముందుగా ఆర్డర్ చేయాలి.'}
                     </p>
                   </div>
                 </div>
@@ -335,7 +370,7 @@ Please confirm today's prices and coordinate my dispatch.`;
             {/* Book via WhatsApp Button */}
             <button
               onClick={handleBookOrder}
-              disabled={quantity < 10}
+              disabled={quantity < minQty}
               className="w-full mt-8 py-4 bg-[#2e7d32] hover:bg-[#388e3c] text-white font-bold font-poppins rounded-xl flex items-center justify-center space-x-2 transition-all duration-300 transform hover:-translate-y-0.5 border border-white/10 shadow-lg cursor-pointer"
             >
               <MessageSquare className="w-5 h-5 fill-white text-white" />

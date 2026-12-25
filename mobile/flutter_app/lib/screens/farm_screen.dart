@@ -203,13 +203,19 @@ class FarmScreen extends StatelessWidget {
               ),
               child: Column(
                 children: data.deliveryZones.map((z) {
+                  final isPerPiece = state.isPerPieceDeliveryZone(z.key);
+                  final minQty = state.minQtyForDeliveryZone(z.key);
+                  final advNote = z.key != 'local' ? ' • Order 1 day before' : '';
+                  final cleanTime = z.timeRange.replaceAll(RegExp(r'\s*\(Order 1 day before\)', caseSensitive: false), '');
+                  final subText = isPerPiece
+                      ? '${z.distance} • $cleanTime • Min $minQty pcs (No free delivery)$advNote'
+                      : '${z.distance} • $cleanTime • Free ≥ ${z.freeQty} pcs$advNote';
                   return ListTile(
                     leading: Icon(Icons.local_shipping_outlined, color: cs.primary),
                     title: Text(z.name.of(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                    subtitle: Text('${z.distance} • ${z.timeRange} • Free ≥ ${z.freeQty} pcs',
-                        style: const TextStyle(fontSize: 12)),
+                    subtitle: Text(subText, style: const TextStyle(fontSize: 12)),
                     trailing: Text(
-                      '₹${z.baseFee}',
+                      isPerPiece ? '₹2/pc' : '₹${z.baseFee}',
                       style: TextStyle(fontWeight: FontWeight.w800, color: cs.secondary),
                     ),
                   );

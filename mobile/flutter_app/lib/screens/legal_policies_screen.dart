@@ -507,10 +507,10 @@ class _LegalPoliciesScreenState extends State<LegalPoliciesScreen> {
 
   List<Widget> _deliveryRefundSections() => [
         _sectionTitle('1. Delivery Zones & Timings'),
-        _bullet('Ethakota Local (within 5 km): 1–2 Hours'),
-        _bullet('Amalapuram & Rajahmundry: 1–3 Hours'),
-        _bullet('Kakinada, Yanam & Samalkot: 2–4 Hours'),
-        _bullet('West Godavari Cities: Next Day Dispatch'),
+        _bullet('Ethakota Local (within 5 km): 1–2 Hours (₹2/piece, min 50 pieces; no free delivery)'),
+        _bullet('Rajahmundry, Kakinada & Amalapuram: Min 800 pieces, ₹2/piece (order 1 day before)'),
+        _bullet('Yanam, Samalkot & West Godavari Cities: Must be ordered 1 day in advance'),
+        _bullet('All locations outside the 5 km radius require ordering at least 1 day before delivery'),
         _sectionTitle('2. Freshness & Replacement Guarantee'),
         _bodyText(
           'Because coconuts are natural farm produce, if any tender coconut or cold-pressed oil bottle arrives damaged or spoiled, share a photo on WhatsApp within 6 hours of delivery.',

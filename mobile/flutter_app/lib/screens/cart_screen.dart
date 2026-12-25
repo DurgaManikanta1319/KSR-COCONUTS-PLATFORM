@@ -218,13 +218,18 @@ class _CartScreenState extends State<CartScreen> {
                         isExpanded: true,
                         items: state.siteData.deliveryZones
                             .map(
-                              (z) => DropdownMenuItem(
-                                value: z.key,
-                                child: Text(
-                                  '${z.name.of(lang)} (${z.timeRange})',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+                              (z) {
+                                final adv = z.key != 'local' && !z.timeRange.toLowerCase().contains('1 day')
+                                    ? ' • Order 1 day before'
+                                    : '';
+                                return DropdownMenuItem(
+                                  value: z.key,
+                                  child: Text(
+                                    '${z.name.of(lang)} (${z.timeRange}$adv)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              },
                             )
                             .toList(),
                         onChanged: (v) {
@@ -233,36 +238,64 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       if (zone != null) ...[
                         const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: LinearProgressIndicator(
-                            value: (state.totalCartCount / zone.freeQty).clamp(0.0, 1.0),
-                            minHeight: 7,
-                            backgroundColor: cs.outline.withValues(alpha: 0.35),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              state.totalCartCount >= zone.freeQty
-                                  ? const Color(0xFF42B877)
+                        if (state.isPerPieceDeliveryZone(zone.key)) ...[
+                          Text(
+                            () {
+                              final minQty = state.minQtyForDeliveryZone(zone.key);
+                              final adv = zone.key != 'local'
+                                  ? state.t(' • Order 1 day before', ' • 1 రోజు ముందుగా ఆర్డర్ చేయాలి')
+                                  : '';
+                              if (state.totalCartCount < minQty) {
+                                return state.t(
+                                  'Min $minQty pcs required for ${zone.name.en} (₹2/pc, no free delivery)$adv',
+                                  '${zone.name.te} కు కనీసం $minQty పీసులు అవసరం (పీస్‌కు ₹2, ఉచిత డెలివరీ లేదు)$adv',
+                                );
+                              }
+                              return state.t(
+                                'Delivery: ₹${state.totalCartCount * 2} (₹2/pc, no free delivery)$adv',
+                                'డెలివరీ: ₹${state.totalCartCount * 2} (పీస్‌కు ₹2, ఉచిత డెలివరీ లేదు)$adv',
+                              );
+                            }(),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: state.totalCartCount >= state.minQtyForDeliveryZone(zone.key)
+                                  ? cs.tertiary
                                   : cs.secondary,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          state.totalCartCount >= zone.freeQty
-                              ? state.t(
-                                  '🎉 Free delivery unlocked for ${zone.name.en}!',
-                                  '🎉 ${zone.name.te} కు ఉచిత డెలివరీ లభించింది!',
-                                )
-                              : state.t(
-                                  'Add ${zone.freeQty - state.totalCartCount} more items for FREE delivery (or ₹${zone.baseFee} fee)',
-                                  'ఉచిత డెలివరీ కోసం ఇంకా ${zone.freeQty - state.totalCartCount} ఐటమ్స్ చేర్చండి (లేదా ₹${zone.baseFee})',
-                                ),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: state.totalCartCount >= zone.freeQty ? cs.tertiary : cs.secondary,
+                        ] else ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: (state.totalCartCount / zone.freeQty).clamp(0.0, 1.0),
+                              minHeight: 7,
+                              backgroundColor: cs.outline.withValues(alpha: 0.35),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                state.totalCartCount >= zone.freeQty
+                                    ? const Color(0xFF42B877)
+                                    : cs.secondary,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          Text(
+                            state.totalCartCount >= zone.freeQty
+                                ? state.t(
+                                    '🎉 Free delivery unlocked for ${zone.name.en}! (Order 1 day before)',
+                                    '🎉 ${zone.name.te} కు ఉచిత డెలివరీ లభించింది! (1 రోజు ముందుగా ఆర్డర్ చేయాలి)',
+                                  )
+                                : state.t(
+                                    'Add ${zone.freeQty - state.totalCartCount} more items for FREE delivery (or ₹${zone.baseFee} fee) • Order 1 day before',
+                                    'ఉచిత డెలివరీ కోసం ఇంకా ${zone.freeQty - state.totalCartCount} ఐటమ్స్ చేర్చండి (లేదా ₹${zone.baseFee}) • 1 రోజు ముందుగా ఆర్డర్ చేయాలి',
+                                  ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: state.totalCartCount >= zone.freeQty ? cs.tertiary : cs.secondary,
+                            ),
+                          ),
+                        ],
                       ],
                       const SizedBox(height: 12),
                       Text(
@@ -480,12 +513,16 @@ class _CartScreenState extends State<CartScreen> {
                       if (state.customerPhone.isNotEmpty) '• *Phone:* ${state.customerPhone}',
                       if (state.customerAddress.isNotEmpty) '• *Address:* ${state.customerAddress}',
                     ].join('\n');
+                    final advanceNote = (zone != null && zone.key != 'local')
+                        ? '• *Advance Notice:* Ordered 1 day before delivery\n'
+                        : '';
                     final msg =
                         '${state.siteData.settings.whatsappGreeting}\n'
                         '🛒 *NEW APP ORDER ($orderRef)*\n\n$lines\n\n'
                         '${customerInfo.isNotEmpty ? '$customerInfo\n' : ''}'
                         '• *Zone:* ${zone?.name.en ?? 'Local'}\n'
                         '• *Slot:* $_selectedSlot\n'
+                        '$advanceNote'
                         '• *Delivery:* ${state.deliveryFee == 0 ? 'FREE' : '₹${state.deliveryFee}'}\n'
                         '• *Total:* ₹${state.grandTotal.toStringAsFixed(0)}\n\n'
                         'Please confirm my order.';
