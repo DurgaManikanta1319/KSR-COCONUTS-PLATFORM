@@ -74,6 +74,7 @@ class _OtpGuardSheetState extends State<_OtpGuardSheet> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      SoundService.securityAlert();
       final state = AppStateScope.of(context);
       _phoneCtrl.text =
           state.customerPhone.replaceFirst(RegExp(r'^\+91'), '');
@@ -221,14 +222,21 @@ class _OtpGuardSheetState extends State<_OtpGuardSheet> {
     return Container(
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0A3D1C), Color(0xFF072B13), Color(0xFF041A0B)],
+        ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: CyberLeafSparkleBackground(
+      child: Particles(
+        type: ParticleType.leaves,
+        count: 8,
         child: Padding(
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
-            top: 16,
+            top: 14,
             bottom: MediaQuery.of(context).viewInsets.bottom + 24,
           ),
           child: SingleChildScrollView(
@@ -239,32 +247,94 @@ class _OtpGuardSheetState extends State<_OtpGuardSheet> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.3),
+                    color: Colors.white.withValues(alpha: 0.32),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Icon(Icons.verified_user_rounded, color: _lime, size: 36),
-                const SizedBox(height: 10),
-                Text(
-                  widget.actionTitle,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                const SizedBox(height: 14),
+                FadeSlideIn(
+                  duration: const Duration(milliseconds: 280),
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _lime.withValues(alpha: 0.5),
+                          blurRadius: 20,
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/logo.jpg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.eco_rounded, color: _lime, size: 36),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  state.t(
-                    'Strict SIM OTP verification is required to protect UPI payments and important actions.',
-                    'UPI చెల్లింపులు మరియు ముఖ్యమైన చర్యలను రక్షించడానికి ఖచ్చితమైన SIM OTP ధృవీకరణ అవసరం.',
+                const SizedBox(height: 12),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 60),
+                  duration: const Duration(milliseconds: 300),
+                  child: KsrPulseGlow(
+                    maxScale: 1.07,
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _lime.withValues(alpha: 0.16),
+                        border: Border.all(color: _lime.withValues(alpha: 0.7), width: 1.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _lime.withValues(alpha: 0.35),
+                            blurRadius: 18,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.verified_user_rounded, color: _lime, size: 32),
+                    ),
                   ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 13,
+                ),
+                const SizedBox(height: 12),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 110),
+                  child: Text(
+                    widget.actionTitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 96,
+                  height: 2.5,
+                  margin: const EdgeInsets.only(top: 5, bottom: 8),
+                  decoration: BoxDecoration(
+                    color: _lime,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 150),
+                  child: Text(
+                    state.t(
+                      'Strict SIM OTP verification is required to protect UPI payments and important actions.',
+                      'UPI చెల్లింపులు మరియు ముఖ్యమైన చర్యలను రక్షించడానికి ఖచ్చితమైన SIM OTP ధృవీకరణ అవసరం.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -274,17 +344,26 @@ class _OtpGuardSheetState extends State<_OtpGuardSheet> {
                   keyboardType: TextInputType.phone,
                   maxLength: 10,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
                   decoration: InputDecoration(
                     counterText: '',
+                    prefixIcon: const Icon(Icons.call_rounded, color: _lime),
                     prefixText: '+91 ',
-                    prefixStyle: const TextStyle(color: _lime, fontWeight: FontWeight.w800),
+                    prefixStyle: const TextStyle(color: _lime, fontWeight: FontWeight.w900, fontSize: 16),
                     labelText: state.t('10-Digit Mobile Number', '10 అంకెల మొబైల్ నంబర్'),
-                    labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+                    labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.78)),
                     filled: true,
-                    fillColor: Colors.black.withValues(alpha: 0.25),
+                    fillColor: Colors.black.withValues(alpha: 0.28),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: _lime.withValues(alpha: 0.55), width: 1.4),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _lime, width: 1.8),
+                    ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                 ),
@@ -343,36 +422,50 @@ class _OtpGuardSheetState extends State<_OtpGuardSheet> {
                 ],
                 if (_error != null) ...[
                   const SizedBox(height: 10),
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFFF8A80),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                  KsrShakeOnError(
+                    errorKey: _error,
+                    child: Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFFF8A80),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _sending ? null : (_otpSent ? _verifyOtp : _sendOtp),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E9A5D),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  child: KsrShimmerSweep(
+                    borderRadius: BorderRadius.circular(999),
+                    child: ElevatedButton.icon(
+                      onPressed: _sending ? null : (_otpSent ? _verifyOtp : _sendOtp),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2E9A5D),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                          side: BorderSide(color: _lime.withValues(alpha: 0.65)),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      _sending
-                          ? state.t('Sending OTP...', 'OTP పంపుతోంది...')
-                          : _otpSent
-                              ? state.t('Verify & Proceed', 'ధృవీకరించి కొనసాగండి')
-                              : state.t('Send SIM OTP', 'SIM OTP పంపండి'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : Icon(_otpSent ? Icons.verified_rounded : Icons.send_rounded, size: 18),
+                      label: Text(
+                        _sending
+                            ? state.t('Sending OTP...', 'OTP పంపుతోంది...')
+                            : _otpSent
+                                ? state.t('Verify & Proceed', 'ధృవీకరించి కొనసాగండి')
+                                : state.t('Send SIM OTP', 'SIM OTP పంపండి'),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                      ),
                     ),
                   ),
                 ),
@@ -387,7 +480,7 @@ class _OtpGuardSheetState extends State<_OtpGuardSheet> {
                           _cooldownSeconds > 0
                               ? 'Resend in ${_cooldownSeconds}s'
                               : state.t('Resend OTP', 'OTP మళ్లీ పంపండి'),
-                          style: const TextStyle(color: _lime),
+                          style: const TextStyle(color: _lime, fontWeight: FontWeight.w700),
                         ),
                       )
                     else
@@ -399,7 +492,10 @@ class _OtpGuardSheetState extends State<_OtpGuardSheet> {
                       },
                       child: Text(
                         state.t('Cancel', 'రద్దు'),
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],

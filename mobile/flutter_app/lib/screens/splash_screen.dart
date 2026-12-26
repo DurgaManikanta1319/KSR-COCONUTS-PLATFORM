@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../widgets/animated_widgets.dart';
+import '../widgets/ksr_buddy.dart';
 
 class SplashScreen extends StatefulWidget {
   final VoidCallback onFinished;
@@ -62,11 +64,10 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
 
-      await controller.setVolume(0.0);
+      await controller.setVolume(1.0);
       controller.addListener(_onVideoTick);
 
-      // Start video and audio in parallel without blocking each other
-      unawaited(_playBootAudio());
+      // Play the splash video with its own audio track
       await controller.play();
 
       if (mounted && controller.value.isPlaying) {
@@ -133,21 +134,188 @@ class _SplashScreenState extends State<SplashScreen> {
         ctrl.value.size.width > 0 &&
         ctrl.value.size.height > 0;
 
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF0B2419),
+      backgroundColor: const Color(0xFF05220F),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Seamless branded backdrop while first video frame decodes (prevents black screen)
-          Image.asset(
-            'assets/images/splash_screen.png',
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const DecoratedBox(
+          // Clean deep-emerald radial & linear gradient (no busy photo clutter)
+          const Positioned.fill(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF0A2117), Color(0xFF143D2B)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF041A0B),
+                    Color(0xFF0A3B1B),
+                    Color(0xFF0E4D24),
+                    Color(0xFF04180A),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Soft emerald-gold center halo
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.14),
+                    radius: 0.78,
+                    colors: [
+                      const Color(0xFFA3E635).withValues(alpha: 0.16),
+                      const Color(0xFFFDE047).withValues(alpha: 0.06),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Floating leaves + golden particles
+          const Particles(
+            type: ParticleType.sparkles,
+            count: 14,
+            child: SizedBox.expand(),
+          ),
+          Particles(
+            type: ParticleType.leaves,
+            count: 10,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: reducedMotion ? 1.0 : 0.72, end: 1.0),
+                      duration: const Duration(milliseconds: 1000),
+                      curve: Curves.easeOutBack,
+                      builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                      child: KsrShimmerSweep(
+                        borderRadius: BorderRadius.circular(32),
+                        duration: const Duration(milliseconds: 2000),
+                        child: Container(
+                          width: 136,
+                          height: 136,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(32),
+                            border: Border.all(color: Colors.white, width: 2.5),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFA3E635).withValues(alpha: 0.45),
+                                blurRadius: 30,
+                                spreadRadius: 2,
+                              ),
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.35),
+                                blurRadius: 18,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.asset(
+                            'assets/images/logo.jpg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                Image.asset('assets/images/app_icon.png', fit: BoxFit.cover),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 220),
+                      duration: const Duration(milliseconds: 600),
+                      child: const Text(
+                        'KSR Coconuts™',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                          shadows: [Shadow(color: Colors.black45, blurRadius: 10)],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 340),
+                      duration: const Duration(milliseconds: 520),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 68,
+                            height: 1.4,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Colors.transparent, Color(0xFFA3E635)],
+                              ),
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: Icon(Icons.eco_rounded, color: Color(0xFFA3E635), size: 18),
+                          ),
+                          Container(
+                            width: 68,
+                            height: 1.4,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Color(0xFFA3E635), Colors.transparent],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 440),
+                      duration: const Duration(milliseconds: 520),
+                      child: const Text(
+                        'Fresh Farm Coconuts',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFFE2F5E6),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const KsrBuddyAvatar(
+                      role: KsrBuddyRole.ai,
+                      mood: KsrBuddyMood.wink,
+                      size: 56,
+                    ),
+                    const SizedBox(height: 14),
+                    const SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3.2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFA3E635)),
+                        backgroundColor: Color(0x33FFFFFF),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Loading fresh coconuts...',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

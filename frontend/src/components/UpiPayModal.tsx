@@ -1,9 +1,32 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { X, QrCode, Copy, Check, Smartphone, CheckCircle2, MessageSquare } from 'lucide-react';
+import { X, QrCode, Copy, Check, Smartphone, CheckCircle2, MessageSquare, CreditCard } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { UpiQrCode, buildUpiUri } from '@/components/UpiQrCode';
+
+function loadCashfreeSdk(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined') return reject(new Error('No window'));
+    if ((window as unknown as { Cashfree?: unknown }).Cashfree) {
+      resolve();
+      return;
+    }
+    const existing = document.querySelector('script[data-cashfree-sdk="v3"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('Failed to load Cashfree SDK')));
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+    s.async = true;
+    s.setAttribute('data-cashfree-sdk', 'v3');
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Failed to load Cashfree SDK'));
+    document.head.appendChild(s);
+  });
+}
 
 function parsePrice(priceLabel: string): number {
   const m = priceLabel.match(/(\d+(?:\.\d+)?)/);
@@ -32,6 +55,8 @@ export function UpiPayModal({
   const [utrNumber, setUtrNumber] = useState('');
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [cashfreeLoading, setCashfreeLoading] = useState(false);
+  const [cashfreeError, setCashfreeError] = useState('');
   const [orderRef] = useState(() => `KSR${Date.now().toString().slice(-6)}`);
 
   const selectedProduct = useMemo(
@@ -66,6 +91,69 @@ export function UpiPayModal({
       utrNumber ? `\n• *UTR / Transaction Ref:* ${utrNumber}` : ''
     }\n• *Customer:* ${customerName || 'Storefront Customer'}\n• *Phone:* ${customerPhone || 'N/A'}\n\nPlease verify and confirm my order.`
   )}`;
+
+  const handlePayCashfree = async () => {
+    setCashfreeError('');
+    if (!customerName.trim() || customerPhone.replace(/[^0-9]/g, '').length < 10) {
+      setCashfreeError('Please enter your Name and 10-digit Phone Number first.');
+      return;
+    }
+    setCashfreeLoading(true);
+    try {
+      const res = await fetch('/api/public/cashfree/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderRef,
+          productSlug: selectedProduct.slug,
+          productName: selectedProduct.title.en,
+          unitPrice,
+          quantity,
+          totalAmount,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.configured || !data.paymentSessionId) {
+        setCashfreeError(data.error || 'Cashfree unavailable or slow — please use UPI QR or WhatsApp below.');
+        return;
+      }
+
+      await loadCashfreeSdk();
+      const CashfreeCtor = (window as unknown as {
+        Cashfree?: (opts: { mode: string }) => {
+          checkout: (opts: { paymentSessionId: string; redirectTarget: string }) => Promise<unknown>;
+        };
+      }).Cashfree;
+      if (!CashfreeCtor) {
+        setCashfreeError('Cashfree SDK failed to initialize. Use UPI QR or WhatsApp below.');
+        return;
+      }
+      const cf = CashfreeCtor({ mode: data.env === 'PRODUCTION' ? 'production' : 'sandbox' });
+      await cf.checkout({
+        paymentSessionId: data.paymentSessionId,
+        redirectTarget: '_modal',
+      });
+
+      const verifyRes = await fetch('/api/public/cashfree/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: data.orderId }),
+      });
+      const verifyData = await verifyRes.json();
+      if (verifyData.paid) {
+        setUtrNumber(data.orderId);
+        setStep('done');
+      } else {
+        setCashfreeError('Payment not completed yet. You can retry Cashfree or use UPI QR / WhatsApp below.');
+      }
+    } catch {
+      setCashfreeError('Cashfree gateway is slow or unreachable — please use UPI QR or WhatsApp below.');
+    } finally {
+      setCashfreeLoading(false);
+    }
+  };
 
   const handleConfirmPaid = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -239,12 +327,33 @@ export function UpiPayModal({
                   className="px-3 py-2 rounded-xl bg-black/35 border border-white/10 text-xs text-white"
                 />
                 <input
-                  placeholder="UTR / Ref # (Optional)"
+                  placeholder="UTR / Ref # (for UPI QR)"
                   value={utrNumber}
                   onChange={(e) => setUtrNumber(e.target.value)}
                   className="px-3 py-2 rounded-xl bg-black/35 border border-white/10 text-xs text-white"
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={cashfreeLoading}
+                onClick={handlePayCashfree}
+                className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-bold text-white flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <CreditCard className="w-4 h-4" />
+                <span>
+                  {cashfreeLoading
+                    ? 'Connecting Cashfree...'
+                    : `Pay Online via Cashfree (UPI / Cards) • ₹${totalAmount.toLocaleString('en-IN')}`}
+                </span>
+              </button>
+              {cashfreeError && (
+                <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+                  {cashfreeError}
+                </p>
+              )}
             </div>
 
             <div className="flex gap-2">

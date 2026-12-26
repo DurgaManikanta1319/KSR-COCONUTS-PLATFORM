@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/sound_service.dart';
 import '../state/app_state.dart';
 import 'animated_widgets.dart';
+import 'ksr_buddy.dart';
 import 'otp_guard_sheet.dart';
 
 class AppStateScope extends InheritedNotifier<AppState> {
@@ -444,6 +445,9 @@ Future<void> showUpiCheckoutSheet(
   final phoneCtrl = TextEditingController(text: state.customerPhone);
   final utrCtrl = TextEditingController();
   bool submitting = false;
+  bool cfLoading = false;
+  String? cfOrderId;
+  String? cfError;
 
   showModalBottomSheet(
     context: context,
@@ -457,17 +461,21 @@ Future<void> showUpiCheckoutSheet(
       return StatefulBuilder(
         builder: (ctx, setModalState) {
           final cs = Theme.of(ctx).colorScheme;
-          final tt = Theme.of(ctx).textTheme;
+          const forest = Color(0xFF0B3B13);
+          const accent = Color(0xFF1B7A2B);
 
-          return Particles(
-            type: ParticleType.confetti,
-            count: 12,
+          return Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFFFAFDF9),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Padding(
             padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 16,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+              left: 18,
+              right: 18,
+              top: 12,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 22,
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -477,31 +485,86 @@ Future<void> showUpiCheckoutSheet(
                     width: 44,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: cs.outline,
+                      color: const Color(0xFF81C784),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    state.t('Instant UPI Payment', 'తక్షణ UPI చెల్లింపు'),
-                    style: tt.headlineMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Order Ref: $orderRef • ₹${amount.toStringAsFixed(0)}',
-                    style: TextStyle(
-                      color: cs.secondary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
+                  const SizedBox(height: 12),
+                  ClipOval(
+                    child: Image.asset(
+                      'assets/images/logo.jpg',
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const Icon(Icons.bolt_rounded, color: accent, size: 34),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
+                  FadeSlideIn(
+                    duration: const Duration(milliseconds: 280),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF1B7A2B),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.bolt_rounded, color: Color(0xFFFDE047), size: 17),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          state.t('Instant UPI Payment', 'తక్షణ UPI చెల్లింపు'),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: forest,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5F6E4),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFF81C784)),
+                    ),
+                    child: Text(
+                      'Order Ref: $orderRef • ₹${amount.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        color: forest,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  KsrBuddyGuideCard(
+                    role: KsrBuddyRole.payment,
+                    mood: KsrBuddyMood.thankYou,
+                    message: state.t(
+                      'Scan the UPI QR or pay via Cashfree, then share your screenshot on WhatsApp! 💳🥥',
+                      'UPI QR స్కాన్ చేయండి లేదా Cashfree ద్వారా చెల్లించి, WhatsApp లో స్క్రీన్‌షాట్ షేర్ చేయండి! 💳🥥',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Crisp, static, unscathed QR Code
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: cs.outline),
+                      border: Border.all(color: const Color(0xFF81C784), width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00C853).withValues(alpha: 0.14),
+                          blurRadius: 14,
+                        ),
+                      ],
                     ),
                     child: QrImageView(
                       data: upiUri,
@@ -510,14 +573,18 @@ Future<void> showUpiCheckoutSheet(
                       backgroundColor: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Flexible(
                         child: Text(
                           'UPI: $upiId',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                            color: forest,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -527,7 +594,7 @@ Future<void> showUpiCheckoutSheet(
                             SnackBar(content: Text(state.t('UPI ID copied', 'UPI ID కాపీ చేయబడింది'))),
                           );
                         },
-                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        icon: const Icon(Icons.copy_rounded, size: 18, color: accent),
                       ),
                     ],
                   ),
@@ -535,47 +602,243 @@ Future<void> showUpiCheckoutSheet(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () => ApiService.openUpiApp(upiUri),
-                      icon: const Icon(Icons.account_balance_wallet_rounded),
-                      label: Text(state.t('Open PhonePe / GPay / Paytm', 'UPI యాప్ ఓపెన్ చేయండి')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: forest,
+                        side: const BorderSide(color: Color(0xFF81C784), width: 1.4),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                      icon: const Icon(Icons.account_balance_wallet_rounded, color: accent, size: 18),
+                      label: Text(
+                        state.t('Open PhonePe / GPay / Paytm', 'UPI యాప్ ఓపెన్ చేయండి'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
+                  // Cashfree Gateway Option (Sandbox/Production with UPI/WhatsApp fallback)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF7EB),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFF81C784), width: 1.3),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.credit_card_rounded, size: 17, color: accent),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                state.t(
+                                  'Cashfree Gateway (UPI / Cards / NetBanking)',
+                                  'Cashfree గేట్‌వే (UPI / కార్డ్స్)',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: forest,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0E4A24),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                          ),
+                          onPressed: cfLoading
+                              ? null
+                              : () async {
+                                  final custName = nameCtrl.text.trim();
+                                  final custPhone = phoneCtrl.text.trim();
+                                  if (custName.isEmpty || custPhone.replaceAll(RegExp(r'[^0-9]'), '').length < 10) {
+                                    setModalState(() {
+                                      cfError = state.t(
+                                        'Enter your Name & 10-digit Phone below first.',
+                                        'ముందుగా పేరు & 10-అంకెల ఫోన్ నమోదు చేయండి.',
+                                      );
+                                    });
+                                    return;
+                                  }
+                                  setModalState(() {
+                                    cfLoading = true;
+                                    cfError = null;
+                                  });
+                                  final res = await state.api.createCashfreeOrder(
+                                    orderRef: orderRef,
+                                    productSlug: primarySlug,
+                                    productName: summaryLabel,
+                                    unitPrice: amount / (totalQty > 0 ? totalQty : 1),
+                                    quantity: totalQty,
+                                    totalAmount: amount,
+                                    customerName: custName,
+                                    customerPhone: custPhone,
+                                  );
+                                  if (!ctx.mounted) return;
+                                  final url = (res['checkoutUrl'] ?? '').toString();
+                                  if (res['configured'] == true && url.isNotEmpty) {
+                                    setModalState(() {
+                                      cfOrderId = (res['orderId'] ?? '').toString();
+                                      cfLoading = false;
+                                    });
+                                    await ApiService.openExternalUrl(url);
+                                  } else {
+                                    setModalState(() {
+                                      cfLoading = false;
+                                      cfError = (res['error'] ?? 'Cashfree slow/unavailable — use UPI QR or WhatsApp below.').toString();
+                                    });
+                                  }
+                                },
+                          icon: const Icon(Icons.lock_rounded, size: 16),
+                          label: Text(
+                            cfLoading
+                                ? state.t('Connecting Cashfree...', 'కనెక్ట్ అవుతోంది...')
+                                : state.t('Pay via Cashfree', 'Cashfree ద్వారా చెల్లించండి'),
+                          ),
+                        ),
+                        if (cfOrderId != null && cfOrderId!.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: cfLoading
+                                ? null
+                                : () async {
+                                    setModalState(() => cfLoading = true);
+                                    final ver = await state.api.verifyCashfreeOrder(cfOrderId!);
+                                    if (!ctx.mounted) return;
+                                    if (ver['paid'] == true) {
+                                      final custName = nameCtrl.text.trim();
+                                      final custPhone = phoneCtrl.text.trim();
+                                      await state.saveCustomerProfile(name: custName, phone: custPhone);
+                                      await state.addOrder(
+                                        OrderRecord(
+                                          orderRef: orderRef,
+                                          createdAt: DateTime.now(),
+                                          items: state.cartItems
+                                              .map(
+                                                (c) => OrderItemEntry(
+                                                  slug: c.product.slug,
+                                                  title: c.product.title.en,
+                                                  quantity: c.quantity,
+                                                  unitPrice: c.product.numericPrice,
+                                                ),
+                                              )
+                                              .toList(),
+                                          zoneName: state.currentZone?.name.en ?? 'Local',
+                                          deliveryFee: state.deliveryFee,
+                                          totalAmount: amount,
+                                          paymentMethod: 'UPI',
+                                          utrNumber: cfOrderId!,
+                                          customerName: custName,
+                                          customerPhone: custPhone,
+                                        ),
+                                      );
+                                      onSuccessClear();
+                                      await SoundService.success();
+                                      if (ctx.mounted) Navigator.pop(ctx);
+                                      if (context.mounted) {
+                                        await showOrderCelebration(
+                                          context,
+                                          title: state.t('Cashfree Payment Verified!', 'చెల్లింపు పూర్తయింది!'),
+                                          subtitle: state.t(
+                                            'Order $orderRef confirmed automatically via Cashfree.',
+                                            'ఆర్డర్ $orderRef Cashfree ద్వారా నిర్ధారించబడింది.',
+                                          ),
+                                        );
+                                      }
+                                    } else {
+                                      setModalState(() {
+                                        cfLoading = false;
+                                        cfError = state.t(
+                                          'Cashfree payment not completed yet. Retry or use UPI QR / WhatsApp below.',
+                                          'చెల్లింపు ఇంకా పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి లేదా క్రింది UPI QR వాడండి.',
+                                        );
+                                      });
+                                    }
+                                  },
+                            icon: const Icon(Icons.verified_rounded, size: 17),
+                            label: Text(state.t('Verify Cashfree Payment', 'Cashfree చెల్లింపు నిర్ధారించండి')),
+                          ),
+                        ],
+                        if (cfError != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            cfError!,
+                            style: TextStyle(fontSize: 11, color: cs.secondary, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: nameCtrl,
+                    style: const TextStyle(color: forest, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: state.t('Your Name', 'మీ పేరు'),
-                      prefixIcon: const Icon(Icons.person_outline_rounded),
+                      labelStyle: const TextStyle(color: Color(0xFF1F4D27)),
+                      prefixIcon: const Icon(Icons.person_outline_rounded, color: accent),
+                      filled: true,
+                      fillColor: Colors.white,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF81C784)),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: phoneCtrl,
                     keyboardType: TextInputType.phone,
+                    style: const TextStyle(color: forest, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: state.t('Phone Number', 'ఫోన్ నంబర్'),
-                      prefixIcon: const Icon(Icons.phone_outlined),
+                      labelStyle: const TextStyle(color: Color(0xFF1F4D27)),
+                      prefixIcon: const Icon(Icons.phone_outlined, color: accent),
+                      filled: true,
+                      fillColor: Colors.white,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF81C784)),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: utrCtrl,
+                    style: const TextStyle(color: forest, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: state.t('12-digit UTR / Transaction ID * (after paying)', 'UTR / లావాదేవీ ID *'),
+                      labelStyle: const TextStyle(color: Color(0xFF1F4D27)),
                       hintText: state.t('e.g. 436123456789', 'ఉదా. 436123456789'),
-                      prefixIcon: const Icon(Icons.receipt_long_rounded),
+                      prefixIcon: const Icon(Icons.receipt_long_rounded, color: accent),
+                      filled: true,
+                      fillColor: Colors.white,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF81C784)),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: cs.primary.withValues(alpha: 0.08),
+                      color: const Color(0xFFE5F6E4),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: cs.primary.withValues(alpha: 0.25)),
+                      border: Border.all(color: const Color(0xFF81C784)),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.screenshot_monitor_rounded, size: 18, color: cs.primary),
+                        const Icon(Icons.chat_rounded, size: 18, color: accent),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -583,17 +846,24 @@ Future<void> showUpiCheckoutSheet(
                               'Order is placed only after successful transaction & sharing your payment screenshot on WhatsApp.',
                               'చెల్లింపు పూర్తయి WhatsApp లో స్క్రీన్‌షాట్ షేర్ చేసిన తర్వాతే ఆర్డర్ కన్ఫర్మ్ అవుతుంది.',
                             ),
-                            style: TextStyle(fontSize: 11.5, color: cs.onSurface.withValues(alpha: 0.8)),
+                            style: const TextStyle(fontSize: 11.5, color: forest, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,
-                    child: PressScale(
-                      child: ElevatedButton.icon(
+                    child: KsrPulseGlow(
+                      child: PressScale(
+                        child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF155E22),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                        ),
                       onPressed: submitting
                           ? null
                           : () async {
@@ -750,6 +1020,7 @@ Future<void> showUpiCheckoutSheet(
                             ? state.t('Placing Order...', 'ఆర్డర్ ప్లేస్ అవుతోంది...')
                             : state.t('Verify & Share Screenshot on WhatsApp', 'నిర్ధారించి WhatsApp లో షేర్ చేయండి'),
                       ),
+                    ),
                     ),
                     ),
                   ),

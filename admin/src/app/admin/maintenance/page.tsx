@@ -150,9 +150,19 @@ export default function AdminMaintenancePage() {
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const res = await fetch('/api/admin/settings', { signal });
-      const data = await res.json();
+      const raw = await res.text();
+      let data: { settings?: FullSettings; error?: string } = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        throw new Error(
+          res.ok
+            ? 'Invalid response from /api/admin/settings'
+            : `Backend error (${res.status}): ${raw.slice(0, 120)}`
+        );
+      }
       if (!res.ok) throw new Error(data.error || 'Failed to load settings');
-      const s = data.settings;
+      const s = data.settings!;
       setFullSettings(s);
       setForm({ ...DEFAULT_MAINTENANCE, ...(s?.maintenanceBanner || {}) });
       setMorningForm({ ...DEFAULT_MORNING_BANNER, ...(s?.morningBanner || {}) });

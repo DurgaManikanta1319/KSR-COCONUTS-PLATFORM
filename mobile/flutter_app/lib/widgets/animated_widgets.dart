@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'ksr_buddy.dart';
 
 /// Smooth staggered entrance animation (fade + upward slide).
 class FadeSlideIn extends StatefulWidget {
@@ -278,19 +279,37 @@ class _OrderCelebrationViewState extends State<_OrderCelebrationView>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.3, end: 1.0),
-                    duration: const Duration(milliseconds: 520),
-                    curve: Curves.elasticOut,
-                    builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: cs.tertiary.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0.3, end: 1.0),
+                        duration: const Duration(milliseconds: 520),
+                        curve: Curves.elasticOut,
+                        builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: cs.tertiary.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const KsrBuddySvg(KsrBuddyIcon.success, size: 48),
+                        ),
                       ),
-                      child: Icon(Icons.check_circle_rounded, color: cs.tertiary, size: 54),
-                    ),
+                      const SizedBox(width: 12),
+                      KsrFloatBob(
+                        distance: 6,
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/images/coconut_buddy.png',
+                            width: 68,
+                            height: 68,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   Text(widget.title, style: tt.headlineMedium, textAlign: TextAlign.center),
@@ -464,16 +483,40 @@ class _ParticlesPainter extends CustomPainter {
 
       switch (type) {
         case ParticleType.leaves:
-          canvas.rotate(t.value * 2 * math.pi * p.speed + p.phase);
-          final w = p.size * 1.4;
-          final leaf = Path()
-            ..moveTo(-w, 0)
-            ..quadraticBezierTo(0, -w * .6, w, 0)
-            ..quadraticBezierTo(0, w * .6, -w, 0);
-          canvas.drawPath(
-            leaf,
-            Paint()..color = _colors[p.color % 2].withValues(alpha: .38),
+          // Cute falling mini Coconut Buddy
+          canvas.rotate(math.sin(t.value * 2 * math.pi * p.speed + p.phase) * 0.25);
+          final r = (p.size * 1.15).clamp(6.5, 11.5);
+          // Coconut body
+          canvas.drawCircle(
+            Offset.zero,
+            r,
+            Paint()..color = const Color(0xFF66BB6A).withValues(alpha: 0.42),
           );
+          // Cream top crown
+          canvas.drawArc(
+            Rect.fromCircle(center: Offset.zero, radius: r),
+            -math.pi * 0.85,
+            math.pi * 0.7,
+            true,
+            Paint()..color = const Color(0xFFFFF8E1).withValues(alpha: 0.55),
+          );
+          // Tiny stem & leaf
+          canvas.drawLine(
+            Offset(0, -r),
+            Offset(r * 0.15, -r * 1.35),
+            Paint()
+              ..color = const Color(0xFF6D4C41).withValues(alpha: 0.5)
+              ..strokeWidth = 1.4
+              ..strokeCap = StrokeCap.round,
+          );
+          canvas.drawOval(
+            Rect.fromCenter(center: Offset(r * 0.45, -r * 1.25), width: r * 0.7, height: r * 0.34),
+            Paint()..color = const Color(0xFF43A047).withValues(alpha: 0.5),
+          );
+          // Cute eyes
+          final eyePaint = Paint()..color = const Color(0xFF0B3B13).withValues(alpha: 0.65);
+          canvas.drawCircle(Offset(-r * 0.3, r * 0.05), r * 0.13, eyePaint);
+          canvas.drawCircle(Offset(r * 0.3, r * 0.05), r * 0.13, eyePaint);
         case ParticleType.drops:
           canvas.drawCircle(
             Offset.zero,
@@ -980,4 +1023,346 @@ class _CyberLeafSparklePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CyberLeafSparklePainter oldDelegate) => false;
+}
+
+/// Subtle diagonal light sweep for logos, primary CTAs, and hero cards.
+class KsrShimmerSweep extends StatefulWidget {
+  final Widget child;
+  final Duration duration;
+  final BorderRadius borderRadius;
+  final Color sweepColor;
+
+  const KsrShimmerSweep({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 2400),
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.sweepColor = const Color(0x44FFFFFF),
+  });
+
+  @override
+  State<KsrShimmerSweep> createState() => _KsrShimmerSweepState();
+}
+
+class _KsrShimmerSweepState extends State<KsrShimmerSweep>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: widget.duration)..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return ClipRRect(
+      borderRadius: widget.borderRadius,
+      child: Stack(
+        children: [
+          widget.child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _ctrl,
+                builder: (_, _) {
+                  final pos = -1.2 + _ctrl.value * 3.4;
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment(pos - 0.5, -0.8),
+                        end: Alignment(pos + 0.5, 0.8),
+                        colors: [
+                          Colors.transparent,
+                          widget.sweepColor,
+                          Colors.transparent,
+                        ],
+                        stops: const [0.0, 0.5, 1.0],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gentle continuous vertical float (for Coconut Buddy, empty bag icon, etc.).
+class KsrFloatBob extends StatefulWidget {
+  final Widget child;
+  final double distance;
+  final Duration duration;
+
+  const KsrFloatBob({
+    super.key,
+    required this.child,
+    this.distance = 6.0,
+    this.duration = const Duration(milliseconds: 2200),
+  });
+
+  @override
+  State<KsrFloatBob> createState() => _KsrFloatBobState();
+}
+
+class _KsrFloatBobState extends State<KsrFloatBob>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: widget.duration)
+      ..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        final dy = math.sin(_ctrl.value * math.pi) * -widget.distance;
+        return Transform.translate(offset: Offset(0, dy), child: child);
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Soft pulsing glow & scale for badges, emergency icons, and CTA buttons.
+class KsrPulseGlow extends StatefulWidget {
+  final Widget child;
+  final Color glowColor;
+  final double minScale;
+  final double maxScale;
+
+  const KsrPulseGlow({
+    super.key,
+    required this.child,
+    this.glowColor = const Color(0xFFA7F45D),
+    this.minScale = 1.0,
+    this.maxScale = 1.04,
+  });
+
+  @override
+  State<KsrPulseGlow> createState() => _KsrPulseGlowState();
+}
+
+class _KsrPulseGlowState extends State<KsrPulseGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        final t = Curves.easeInOut.transform(_ctrl.value);
+        final scale = widget.minScale + (widget.maxScale - widget.minScale) * t;
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Rotating neon ring + vertical scanning light beam for Biometric Auth.
+class KsrScanningRing extends StatefulWidget {
+  final double size;
+  final bool scanning;
+  final Widget child;
+
+  const KsrScanningRing({
+    super.key,
+    this.size = 70,
+    this.scanning = true,
+    required this.child,
+  });
+
+  @override
+  State<KsrScanningRing> createState() => _KsrScanningRingState();
+}
+
+class _KsrScanningRingState extends State<KsrScanningRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context) || !widget.scanning) {
+      return SizedBox(width: widget.size, height: widget.size, child: Center(child: widget.child));
+    }
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (_, child) {
+          final scanY = -1.0 + (_ctrl.value * 2.0);
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              Transform.rotate(
+                angle: _ctrl.value * 2 * math.pi,
+                child: Container(
+                  width: widget.size,
+                  height: widget.size,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: [
+                        Color(0x00A6F060),
+                        Color(0xFFA6F060),
+                        Color(0xFFFDE047),
+                        Color(0x00A6F060),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                width: widget.size - 5,
+                height: widget.size - 5,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFF0A3718),
+                ),
+              ),
+              ClipOval(
+                child: SizedBox(
+                  width: widget.size - 8,
+                  height: widget.size - 8,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      child!,
+                      Positioned.fill(
+                        child: Align(
+                          alignment: Alignment(0, scanY),
+                          child: Container(
+                            height: 3,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.transparent,
+                                  const Color(0xFFA6F060).withValues(alpha: 0.9),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Gentle horizontal shake when an error string becomes non-null.
+class KsrShakeOnError extends StatefulWidget {
+  final Widget child;
+  final String? errorKey;
+
+  const KsrShakeOnError({super.key, required this.child, required this.errorKey});
+
+  @override
+  State<KsrShakeOnError> createState() => _KsrShakeOnErrorState();
+}
+
+class _KsrShakeOnErrorState extends State<KsrShakeOnError>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
+    if (widget.errorKey != null) _ctrl.forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant KsrShakeOnError oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.errorKey != null && widget.errorKey != oldWidget.errorKey) {
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        final dx = math.sin(_ctrl.value * math.pi * 4) * (1 - _ctrl.value) * 8;
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      },
+      child: widget.child,
+    );
+  }
 }

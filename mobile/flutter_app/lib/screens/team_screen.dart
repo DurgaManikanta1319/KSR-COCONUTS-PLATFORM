@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
 import '../widgets/animated_widgets.dart';
+import '../widgets/ksr_buddy.dart';
 import '../widgets/purly_edit_popup.dart';
 import '../widgets/shared_widgets.dart';
 
@@ -141,15 +142,33 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                                 ),
                               ),
                             ),
-                            // KSR Logo with glowing halo & flanking leaf icons
+                            // Coconut Buddy + KSR Logo Hero Row
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.eco_rounded, color: neonLimeBright.withValues(alpha: 0.85), size: 22),
-                                const SizedBox(width: 10),
                                 Container(
-                                  width: 78,
-                                  height: 78,
+                                  width: 84,
+                                  height: 84,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: neonLime.withValues(alpha: 0.5),
+                                        blurRadius: 18,
+                                      ),
+                                    ],
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Image.asset(
+                                    'assets/images/coconut_buddy.png',
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(Icons.eco_rounded, color: neonLime, size: 42),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Container(
+                                  width: 68,
+                                  height: 68,
                                   padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
@@ -157,7 +176,7 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                                     boxShadow: [
                                       BoxShadow(
                                         color: neonLime.withValues(alpha: 0.65),
-                                        blurRadius: 22,
+                                        blurRadius: 20,
                                         spreadRadius: 2,
                                       ),
                                     ],
@@ -166,15 +185,13 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                                     child: Image.asset(
                                       'assets/images/logo.jpg',
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => const Icon(Icons.park_rounded, color: _forest, size: 38),
+                                      errorBuilder: (_, _, _) => const Icon(Icons.park_rounded, color: _forest, size: 36),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Icon(Icons.eco_rounded, color: neonLimeBright.withValues(alpha: 0.85), size: 22),
                               ],
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 12),
                             const Text(
                               'Welcome to',
                               style: TextStyle(
@@ -186,10 +203,10 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                               ),
                             ),
                             const Text(
-                              'My Team!',
+                              'My Team! 👋',
                               style: TextStyle(
                                 color: neonLime,
-                                fontSize: 32,
+                                fontSize: 30,
                                 fontWeight: FontWeight.w900,
                                 fontStyle: FontStyle.italic,
                                 height: 1.1,
@@ -422,37 +439,48 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
       );
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final heroPath = state.siteData.settings.heroImage.isNotEmpty
+        ? state.siteData.settings.heroImage
+        : 'assets/images/farm_orchard.png';
+
     return Scaffold(
-      backgroundColor: _mintBg,
-      body: Particles(
-        type: ParticleType.leaves,
-        count: 10,
-        child: CustomScrollView(
-          slivers: [
-            // Orchard Header Banner
-            SliverToBoxAdapter(
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: 210,
-                    child: ShaderMask(
-                      shaderCallback: (rect) => const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [Colors.transparent, Colors.black],
-                      ).createShader(rect),
-                      blendMode: BlendMode.dstIn,
-                      child: Image.asset(
-                        'assets/images/farm_orchard.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                  SafeArea(
+      backgroundColor: isDark ? const Color(0xFF061A0D) : _mintBg,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.22, 0.60, 1.0],
+                  colors: isDark
+                      ? const [
+                          Color(0xFF04140A),
+                          Color(0xFF061F0F),
+                          Color(0xFF082412),
+                          Color(0xFF041309),
+                        ]
+                      : const [
+                          Color(0xFF0A3D1C),
+                          Color(0xFF155E29),
+                          Color(0xFFD5F5DD),
+                          Color(0xFFEAFBF0),
+                        ],
+                ),
+              ),
+            ),
+          ),
+          Particles(
+            type: ParticleType.leaves,
+            count: 10,
+            child: CustomScrollView(
+              slivers: [
+                // Orchard Header Banner
+                SliverToBoxAdapter(
+                  child: SafeArea(
                     bottom: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -463,19 +491,23 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                             children: [
                               IconButton(
                                 onPressed: () => AppStateScope.of(context).goBackOrHome(),
-                                icon: const Icon(Icons.arrow_back_rounded, color: _forest),
+                                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                                 tooltip: 'Back',
                                 visualDensity: VisualDensity.compact,
                               ),
                               const SizedBox(width: 4),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
+                              Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.white, width: 1.4),
+                                ),
+                                clipBehavior: Clip.antiAlias,
                                 child: Image.asset(
                                   'assets/images/logo.jpg',
                                   width: 34,
                                   height: 34,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const Icon(Icons.park_rounded, color: _forest),
+                                  errorBuilder: (_, _, _) => const Icon(Icons.park_rounded, color: Colors.white),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -485,7 +517,7 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                                   fontSize: 12,
                                   height: 1.05,
                                   fontWeight: FontWeight.w900,
-                                  color: _forestDeep,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
@@ -493,7 +525,7 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              const Icon(Icons.groups_rounded, color: _forest, size: 26),
+                              const Icon(Icons.groups_rounded, color: Color(0xFFBEF264), size: 26),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -501,42 +533,48 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
                                   style: const TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w900,
-                                    color: _forestDeep,
+                                    color: Colors.white,
+                                    shadows: [Shadow(color: Colors.black38, blurRadius: 8)],
                                   ),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 2),
-                          const Text(
+                          Text(
                             'The People Behind KSR Coconuts App',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF3F5B44),
+                              color: Colors.white.withValues(alpha: 0.90),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
 
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 108),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  const KsrBuddyGuideCard(
+                    role: KsrBuddyRole.team,
+                    mood: KsrBuddyMood.love,
+                    forceDark: true,
+                    message: 'Meet the PurlyEdit Studio developers & QA Core Team who crafted KSR Coconuts! 👥✨',
+                  ),
+                  const SizedBox(height: 12),
                   // TOP CARD: PurlyEdit App Contributors
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
+                      color: const Color(0xFF0A2A15).withValues(alpha: 0.94),
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFFD2E8D2)),
+                      border: Border.all(color: const Color(0xFF2E7D32).withValues(alpha: 0.65)),
                       boxShadow: [
                         BoxShadow(
-                          color: _forest.withValues(alpha: 0.08),
+                          color: Colors.black.withValues(alpha: 0.25),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
@@ -1076,6 +1114,8 @@ class _TeamScreenState extends State<TeamScreen> with SingleTickerProviderStateM
             ),
           ],
         ),
+      ),
+        ],
       ),
     );
   }

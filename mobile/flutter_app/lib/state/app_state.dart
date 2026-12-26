@@ -24,6 +24,9 @@ class AppState extends ChangeNotifier {
   bool _soundEffectsEnabled = true;
   bool get soundEffectsEnabled => _soundEffectsEnabled;
 
+  bool _buddyVoiceEnabled = true;
+  bool get buddyVoiceEnabled => _buddyVoiceEnabled;
+
   bool _acceptedPolicies = false;
   bool get acceptedPolicies => _acceptedPolicies;
 
@@ -164,6 +167,8 @@ class AppState extends ChangeNotifier {
     _isDark = prefs.getBool('ksr_dark') ?? false;
     _soundEffectsEnabled = prefs.getBool('ksr_sfx_enabled') ?? true;
     SoundService.enabled = _soundEffectsEnabled;
+    _buddyVoiceEnabled = prefs.getBool('ksr_buddy_voice') ?? true;
+    SoundService.voiceEnabled = _buddyVoiceEnabled;
     _acceptedPolicies = prefs.getBool('ksr_policies_accepted') ?? false;
     _hasSeenOnboarding = prefs.getBool('ksr_seen_onboarding') ?? false;
     _notifyHarvest = prefs.getBool('ksr_notif_harvest') ?? true;
@@ -433,6 +438,15 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('ksr_sfx_enabled', _soundEffectsEnabled);
     if (_soundEffectsEnabled) SoundService.tap();
+    notifyListeners();
+  }
+
+  Future<void> toggleBuddyVoice() async {
+    _buddyVoiceEnabled = !_buddyVoiceEnabled;
+    SoundService.voiceEnabled = _buddyVoiceEnabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_buddy_voice', _buddyVoiceEnabled);
+    if (_buddyVoiceEnabled) SoundService.buddyVoiceCue();
     notifyListeners();
   }
 

@@ -13,6 +13,7 @@ class PaymentsScreen extends StatefulWidget {
 class _PaymentsScreenState extends State<PaymentsScreen> {
   List<Map<String, dynamic>> _items = [];
   String _statusFilter = 'all';
+  String _gatewayFilter = 'all';
   bool _loading = true;
   String? _error;
 
@@ -50,12 +51,61 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     }
   }
 
+  Future<void> _syncCashfree(String cfOrderId) async {
+    try {
+      final res = await AdminStateScope.of(context).api.postJson(
+        '/api/public/cashfree/verify',
+        {'orderId': cfOrderId},
+      );
+      final paid = res['paid'] == true;
+      if (mounted) {
+        showAdminSnack(
+          context,
+          paid ? 'Cashfree confirmed PAID!' : 'Cashfree status: ${res['orderStatus'] ?? 'PENDING'}',
+        );
+      }
+      await _load();
+    } catch (e) {
+      if (mounted) showAdminSnack(context, e.toString(), isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final visible = _items.where((p) {
+      final gw = (p['paymentGateway'] ?? 'upi_manual').toString();
+      if (_gatewayFilter == 'cashfree') return gw == 'cashfree';
+      if (_gatewayFilter == 'upi_manual') return gw != 'cashfree';
+      return true;
+    }).toList();
+
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final g in const [
+                  ('all', 'ALL GATEWAYS'),
+                  ('cashfree', 'CASHFREE LIVE'),
+                  ('upi_manual', 'UPI QR'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(g.$2),
+                      selected: _gatewayFilter == g.$1,
+                      onSelected: (_) => setState(() => _gatewayFilter = g.$1),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -77,21 +127,23 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         ),
         Expanded(
           child: _loading
-              ? const AdminLoadingView(label: 'Loading UPI payments...')
+              ? const AdminLoadingView(label: 'Loading payments...')
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: _items.isEmpty
+                  child: visible.isEmpty
                       ? ListView(
-                          children: const [AdminEmptyState(icon: Icons.qr_code_2_rounded, title: 'No UPI payments found')],
+                          children: const [AdminEmptyState(icon: Icons.qr_code_2_rounded, title: 'No payments found')],
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.all(16),
-                          itemCount: _items.length,
+                          itemCount: visible.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (context, idx) {
-                            final p = _items[idx];
+                            final p = visible[idx];
                             final id = p['_id'].toString();
                             final st = (p['status'] ?? 'pending_verification').toString();
+                            final isCf = p['paymentGateway'] == 'cashfree';
+                            final cfOrderId = (p['gatewayOrderId'] ?? p['orderRef'] ?? '').toString();
                             return AdminCard(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,6 +158,11 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                                         ),
                                       ),
+                                      AdminBadge(
+                                        label: isCf ? 'CASHFREE' : 'UPI QR',
+                                        color: isCf ? const Color(0xFF64B5F6) : AdminColors.emerald,
+                                      ),
+                                      const SizedBox(width: 6),
                                       AdminBadge(label: st.replaceAll('_', ' ').toUpperCase(), color: statusColor(st)),
                                     ],
                                   ),
@@ -116,25 +173,34 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'UTR: ${p['utrNumber'] ?? '-'} • Phone: ${p['customerPhone'] ?? '-'} • ${formatDate(p['createdAt'])}',
+                                    '${isCf ? 'CF ID: $cfOrderId' : 'UTR: ${p['utrNumber'] ?? '-'}'} • Phone: ${p['customerPhone'] ?? '-'} • ${formatDate(p['createdAt'])}',
                                     style: const TextStyle(fontSize: 11, color: AdminColors.textMuted),
                                   ),
-                                  if (st == 'pending_verification') ...[
+                                  if (st == 'pending_verification' || isCf) ...[
                                     const SizedBox(height: 10),
-                                    Row(
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
                                       children: [
-                                        ElevatedButton.icon(
-                                          onPressed: () => _setStatus(id, 'verified'),
-                                          icon: const Icon(Icons.check_rounded, size: 16),
-                                          label: const Text('Verify'),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        OutlinedButton.icon(
-                                          onPressed: () => _setStatus(id, 'rejected'),
-                                          style: OutlinedButton.styleFrom(foregroundColor: AdminColors.danger),
-                                          icon: const Icon(Icons.close_rounded, size: 16),
-                                          label: const Text('Reject'),
-                                        ),
+                                        if (isCf)
+                                          OutlinedButton.icon(
+                                            onPressed: () => _syncCashfree(cfOrderId),
+                                            icon: const Icon(Icons.sync_rounded, size: 16),
+                                            label: const Text('Sync Cashfree'),
+                                          ),
+                                        if (st == 'pending_verification') ...[
+                                          ElevatedButton.icon(
+                                            onPressed: () => _setStatus(id, 'verified'),
+                                            icon: const Icon(Icons.check_rounded, size: 16),
+                                            label: const Text('Verify'),
+                                          ),
+                                          OutlinedButton.icon(
+                                            onPressed: () => _setStatus(id, 'rejected'),
+                                            style: OutlinedButton.styleFrom(foregroundColor: AdminColors.danger),
+                                            icon: const Icon(Icons.close_rounded, size: 16),
+                                            label: const Text('Reject'),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ],

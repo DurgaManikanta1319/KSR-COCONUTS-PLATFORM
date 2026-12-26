@@ -13,6 +13,9 @@ export interface IPaymentOrder {
   customerName: string;
   customerPhone: string;
   utrNumber: string;
+  paymentGateway?: 'upi_manual' | 'cashfree' | 'whatsapp';
+  gatewayOrderId?: string;
+  paymentSessionId?: string;
   status: PaymentOrderStatus;
   notes: string;
 }
@@ -29,6 +32,13 @@ const PaymentOrderSchema = new Schema<IPaymentOrder>(
     customerName: { type: String, default: 'Walk-in Customer' },
     customerPhone: { type: String, default: '' },
     utrNumber: { type: String, default: '' },
+    paymentGateway: {
+      type: String,
+      enum: ['upi_manual', 'cashfree', 'whatsapp'],
+      default: 'upi_manual',
+    },
+    gatewayOrderId: { type: String, default: '' },
+    paymentSessionId: { type: String, default: '' },
     status: {
       type: String,
       enum: ['pending_verification', 'verified', 'rejected'],

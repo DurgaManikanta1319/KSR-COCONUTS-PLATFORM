@@ -1,0 +1,33 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <radialGradient id="bodyGrad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#D4F87A"/>
+      <stop offset="55%" stop-color="#8CE03B"/>
+      <stop offset="100%" stop-color="#3E9C26"/>
+    </radialGradient>
+    <linearGradient id="crownGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="100%" stop-color="#F6E5B8"/>
+    </linearGradient>
+  </defs>
+  <!-- Stem & Leaf -->
+  <path d="M20 9 Q21 3 25 3" fill="none" stroke="#8B5A2B" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M24 5 Q34 0 38 6 Q31 11 24 6 Z" fill="#43B02A" stroke="#1B5E20" stroke-width="1.2"/>
+  <!-- Headphones Band & Earcups -->
+  <path d="M7 26 A14 14 0 0 1 35 26" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+  <rect x="4" y="21" width="5" height="10" rx="2.5" fill="#2E9E40" stroke="#FFFFFF" stroke-width="1.2"/>
+  <rect x="33" y="21" width="5" height="10" rx="2.5" fill="#2E9E40" stroke="#FFFFFF" stroke-width="1.2"/>
+  <!-- Coconut Body -->
+  <ellipse cx="21" cy="27" rx="14" ry="13.5" fill="url(#bodyGrad)" stroke="#1B5E20" stroke-width="1.5"/>
+  <!-- Cream Crown -->
+  <path d="M9 21 Q15 13 21 13 Q27 13 33 21 Q27 18 21 20 Q15 18 9 21 Z" fill="url(#crownGrad)" stroke="#D4B475" stroke-width="0.9"/>
+  <!-- Eyes, Cheeks, Smile -->
+  <ellipse cx="16" cy="26.5" rx="1.9" ry="2.6" fill="#0B2E13"/>
+  <ellipse cx="26" cy="26.5" rx="1.9" ry="2.6" fill="#0B2E13"/>
+  <circle cx="15.4" cy="25.5" r="0.7" fill="#FFFFFF"/>
+  <circle cx="25.4" cy="25.5" r="0.7" fill="#FFFFFF"/>
+  <ellipse cx="12.5" cy="29.5" rx="2.1" ry="1.2" fill="#FF8A80" opacity="0.75"/>
+  <ellipse cx="29.5" cy="29.5" rx="2.1" ry="1.2" fill="#FF8A80" opacity="0.75"/>
+  <path d="M18 30.5 Q21 34 24 30.5" fill="none" stroke="#0B2E13" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="36" cy="35" r="9" fill="#FFFFFF" stroke="#2E9E40" stroke-width="1.5"/><path d="M33 31 V39 M33 31 L30.5 33.5 M33 31 L35.5 33.5 M39 39 V31 M39 39 L36.5 36.5 M39 39 L41.5 36.5" fill="none" stroke="#154B1B" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../services/sms_service.dart';
 import '../services/sound_service.dart';
 import '../widgets/animated_widgets.dart';
+import '../widgets/ksr_buddy.dart';
 import '../widgets/shared_widgets.dart';
 
 /// KSR Coconuts™ Sign-In & SIM OTP Verification matching the 4-screen animated UI
@@ -31,8 +32,10 @@ class PhoneLoginScreen extends StatefulWidget {
 
 class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     with TickerProviderStateMixin {
-  static const _lime = Color(0xFFA6F060);
-  static const _gold = Color(0xFFE0B45A);
+  static const _forestDark = Color(0xFF154B1B);
+  static const _forestMid = Color(0xFF2B6E30);
+  static const _lime = Color(0xFF2E8B3D);
+  static const _gold = Color(0xFFB7791F);
   static const int _maxOtpAttempts = 3;
 
   final _nameCtrl = TextEditingController();
@@ -389,135 +392,287 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     final logoSize = (screenH * 0.16).clamp(96.0, 128.0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF103524),
-      body: CyberLeafSparkleBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Top bar: optional back + SFX toggle
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 16, 4),
-                child: Row(
-                  children: [
-                    if (widget.onVerified == null &&
-                        Navigator.of(context).canPop() &&
-                        !_loginSuccess)
-                      PressScale(
-                        child: IconButton.filledTonal(
-                          onPressed: () {
-                            unawaited(SoundService.tap());
-                            Navigator.of(context).pop(false);
-                          },
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(alpha: 0.12),
-                            foregroundColor: Colors.white,
-                          ),
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                      ),
-                    const Spacer(),
-                    PressScale(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => state.toggleSoundEffects(),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: _lime.withValues(alpha: 0.35),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                state.soundEffectsEnabled
-                                    ? Icons.volume_up_rounded
-                                    : Icons.volume_off_rounded,
-                                size: 14,
-                                color: _gold,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                state.soundEffectsEnabled
-                                    ? state.t('SFX On', 'సౌండ్ ఆన్')
-                                    : state.t('SFX Off', 'సౌండ్ ఆఫ్'),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+      backgroundColor: const Color(0xFFE8FAED),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Bright tropical mint sky gradient
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFECFAEF),
+                  Color(0xFFC9F1D5),
+                  Color(0xFFE6F8EB),
+                ],
+              ),
+            ),
+          ),
+          // Sunlit coconut orchard bottom strip with smooth top fade
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: screenH * 0.24,
+            child: ShaderMask(
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black],
+                stops: [0.0, 0.45],
+              ).createShader(rect),
+              blendMode: BlendMode.dstIn,
+              child: Image.asset(
+                'assets/images/farm_orchard.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          // Top-left & top-right tropical palm leaves
+          Positioned(
+            left: -22,
+            top: -12,
+            child: IgnorePointer(
+              child: Transform.rotate(
+                angle: 0.45,
+                child: Icon(
+                  Icons.park_rounded,
+                  size: 130,
+                  color: const Color(0xFF2E7D32).withValues(alpha: 0.22),
                 ),
               ),
-
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 6, 22, 24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Rounded-square KSR Coconuts emblem matching reference
-                        FadeSlideIn(
-                          offsetY: 16,
+            ),
+          ),
+          Positioned(
+            right: -24,
+            top: -10,
+            child: IgnorePointer(
+              child: Transform.rotate(
+                angle: -0.45,
+                child: Icon(
+                  Icons.park_rounded,
+                  size: 138,
+                  color: const Color(0xFF1B5E20).withValues(alpha: 0.20),
+                ),
+              ),
+            ),
+          ),
+          // Floating tropical leaves
+          const Particles(
+            type: ParticleType.leaves,
+            count: 14,
+            child: SizedBox.expand(),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                // Top bar: optional back + frosted white SFX pill
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 16, 4),
+                  child: Row(
+                    children: [
+                      if (widget.onVerified == null &&
+                          Navigator.of(context).canPop() &&
+                          !_loginSuccess)
+                        PressScale(
+                          child: IconButton.filledTonal(
+                            onPressed: () {
+                              unawaited(SoundService.tap());
+                              Navigator.of(context).pop(false);
+                            },
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(alpha: 0.85),
+                              foregroundColor: _forestDark,
+                            ),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
+                        ),
+                      const Spacer(),
+                      PressScale(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: () => state.toggleSoundEffects(),
                           child: Container(
-                            width: logoSize,
-                            height: logoSize,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(26),
+                              color: Colors.white.withValues(alpha: 0.88),
+                              borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: _gold.withValues(alpha: 0.75),
-                                width: 1.6,
+                                color: Colors.white,
+                                width: 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.32),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 8),
+                                  color: const Color(0xFF1B5E20).withValues(alpha: 0.12),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
                                 ),
                               ],
                             ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Image.asset(
-                              'assets/images/app_icon.png',
-                              fit: BoxFit.cover,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  state.soundEffectsEnabled
+                                      ? Icons.volume_up_rounded
+                                      : Icons.volume_off_rounded,
+                                  size: 14,
+                                  color: _forestDark,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  state.soundEffectsEnabled
+                                      ? state.t('SFX On', 'సౌండ్ ఆన్')
+                                      : state.t('SFX Off', 'సౌండ్ ఆఫ్'),
+                                  style: const TextStyle(
+                                    color: _forestDark,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 22),
+                      ),
+                    ],
+                  ),
+                ),
 
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          child: _loginSuccess
-                              ? _buildSuccessView(state, tt)
-                              : (_otpStep
-                                  ? _buildOtpStep(state, tt)
-                                  : _buildPhoneStep(state, tt)),
-                        ),
-                      ],
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Rounded-square KSR Coconuts emblem with scale-in & soft green glow
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0.82, end: 1.0),
+                            duration: const Duration(milliseconds: 520),
+                            curve: Curves.easeOutBack,
+                            builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                            child: Container(
+                              width: logoSize,
+                              height: logoSize,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(26),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 3,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF00C853).withValues(alpha: 0.26),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(22),
+                                child: Image.asset(
+                                  'assets/images/logo.jpg',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Image.asset(
+                                    'assets/images/app_icon.png',
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            child: _loginSuccess
+                                ? _buildSuccessView(state, tt)
+                                : (_otpStep
+                                    ? _buildOtpStep(state, tt)
+                                    : _buildPhoneStep(state, tt)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
+  }
+
+  Future<void> _handleGoogleQuickSignIn(dynamic state) async {
+    unawaited(SoundService.tap());
+    final nameCtrl = TextEditingController(
+      text: _nameCtrl.text.trim().isNotEmpty ? _nameCtrl.text.trim() : 'KSR Member',
+    );
+    final phoneCtrl = TextEditingController(
+      text: _phoneCtrl.text.trim(),
+    );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Text('G ', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF4285F4), fontSize: 20)),
+            const SizedBox(width: 6),
+            Expanded(child: Text(state.t('Continue with Google', 'Google తో కొనసాగండి'))),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(labelText: state.t('Your Name', 'మీ పేరు')),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
+              decoration: InputDecoration(
+                labelText: state.t('10-digit Mobile Number', '10-అంకెల మొబైల్ నంబర్'),
+                prefixText: '+91 ',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(state.t('Cancel', 'రద్దు'))),
+          ElevatedButton(
+            onPressed: () {
+              if (nameCtrl.text.trim().length < 2 || !_isValidIndianMobile(phoneCtrl.text)) {
+                return;
+              }
+              Navigator.pop(ctx, true);
+            },
+            child: Text(state.t('Sign In', 'సైన్ ఇన్')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    _nameCtrl.text = nameCtrl.text.trim();
+    _phoneCtrl.text = phoneCtrl.text.trim();
+    await _sendSimOtp();
   }
 
   Widget _buildPhoneStep(dynamic state, TextTheme tt) {
@@ -525,109 +680,147 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       key: const ValueKey('phone_step'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          state.t('Welcome to KSR\nCoconuts', 'KSR కోకోనట్స్ కు\nస్వాగతం'),
-          textAlign: TextAlign.center,
-          style: tt.headlineMedium?.copyWith(
-            color: Colors.white,
-            fontSize: 27,
-            fontWeight: FontWeight.w800,
-            height: 1.18,
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 120),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.eco_rounded, color: Color(0xFF4CAF50), size: 20),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  state.t('Welcome to\nKSR Coconuts', 'KSR కోకోనట్స్ కు\nస్వాగతం'),
+                  textAlign: TextAlign.center,
+                  style: tt.headlineMedium?.copyWith(
+                    color: _forestDark,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.eco_rounded, color: Color(0xFF4CAF50), size: 20),
+            ],
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          state.t(
-            'Sign in with your mobile number',
-            'మీ మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి',
-          ),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.75),
-            fontSize: 13.5,
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 200),
+          child: Text(
+            state.t(
+              'Sign in with your mobile number',
+              'మీ మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి',
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _forestDark.withValues(alpha: 0.78),
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
         Container(
           width: double.infinity,
           constraints: const BoxConstraints(maxWidth: 400),
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(24),
+            color: Colors.white.withValues(alpha: 0.68),
+            borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: _lime.withValues(alpha: 0.38),
-              width: 1.2,
+              color: const Color(0xFF81C784).withValues(alpha: 0.75),
+              width: 1.6,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.22),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
+                color: const Color(0xFF00C853).withValues(alpha: 0.16),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
           child: Column(
             children: [
-              TextField(
-                controller: _nameCtrl,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.black.withValues(alpha: 0.26),
-                  hintText: state.t('Full name', 'పూర్తి పేరు'),
-                  hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.55)),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: _lime, width: 1.5),
+              KsrBuddyGuideCard(
+                role: KsrBuddyRole.ai,
+                mood: KsrBuddyMood.wave,
+                message: state.t(
+                  'Enter your name & 10-digit mobile — I\'ll send your SIM OTP! 🥥👋',
+                  'మీ పేరు & 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి — నేను SIM OTP పంపుతాను! 🥥👋',
+                ),
+              ),
+              const SizedBox(height: 12),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 260),
+                child: TextField(
+                  controller: _nameCtrl,
+                  style: const TextStyle(color: _forestDark, fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.94),
+                    hintText: state.t('Full name', 'పూర్తి పేరు'),
+                    hintStyle: TextStyle(color: _forestDark.withValues(alpha: 0.45)),
+                    prefixIcon: const Icon(Icons.person_outline_rounded, color: _forestDark),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: BorderSide(color: _forestMid.withValues(alpha: 0.24)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: Color(0xFF1B7A2B), width: 2.0),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _phoneCtrl,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.black.withValues(alpha: 0.26),
-                  hintText: state.t('10-digit mobile number', '10-అంకెల మొబైల్ నంబర్'),
-                  hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.55)),
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.only(left: 14, right: 8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Text(
-                          '+91',
-                          style: TextStyle(
-                            color: _lime,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 340),
+                child: TextField(
+                  controller: _phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ],
+                  style: const TextStyle(
+                    color: _forestDark,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                  ),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.94),
+                    hintText: state.t('10-digit mobile number', '10-అంకెల మొబైల్ నంబర్'),
+                    hintStyle: TextStyle(color: _forestDark.withValues(alpha: 0.45)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(Icons.phone_outlined, color: _forestDark, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            '+91',
+                            style: TextStyle(
+                              color: _forestDark,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: _lime, width: 1.5),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: BorderSide(color: _forestMid.withValues(alpha: 0.24)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: Color(0xFF1B7A2B), width: 2.0),
+                    ),
                   ),
                 ),
               ),
@@ -635,16 +828,16 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                 const SizedBox(height: 12),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.6)),
+                    color: const Color(0xFFFFEBEE),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
                   ),
                   child: Text(
                     _errorText!,
                     style: const TextStyle(
-                      color: Color(0xFFFFB4AB),
+                      color: Color(0xFFB71C1C),
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -662,19 +855,19 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                     LengthLimitingTextInputFormatter(6),
                   ],
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: _forestDark,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 3,
                   ),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: Colors.black.withValues(alpha: 0.26),
+                    fillColor: Colors.white.withValues(alpha: 0.94),
                     hintText: state.t(
                       '6-digit Emergency Farm Code',
                       '6-అంకెల అత్యవసర కోడ్',
                     ),
                     hintStyle: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.55),
+                      color: _forestDark.withValues(alpha: 0.45),
                       letterSpacing: 0,
                     ),
                     prefixIcon: const Icon(
@@ -682,11 +875,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       color: _gold,
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(999),
                       borderSide: BorderSide(color: _gold.withValues(alpha: 0.55)),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(999),
                       borderSide: const BorderSide(color: _gold, width: 1.5),
                     ),
                   ),
@@ -699,8 +892,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                   ),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: _gold.withValues(alpha: 0.9),
+                    color: _gold,
                     fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -709,15 +903,88 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                   label: state.t('Verify Emergency Access', 'అత్యవసర లాగిన్ చేయండి'),
                   onPressed: _verifying ? null : _verifyEmergencyLogin,
                 ),
-              ] else
-                _gradientActionButton(
-                  loading: _sending,
-                  label: _sending
-                      ? state.t('Sending OTP...', 'OTP పంపుతోంది...')
-                      : state.t('Send OTP', 'OTP పంపండి'),
-                  onPressed: _sending ? null : _sendSimOtp,
+              ] else ...[
+                KsrPulseGlow(
+                  child: KsrShimmerSweep(
+                    borderRadius: BorderRadius.circular(999),
+                    child: _gradientActionButton(
+                      loading: _sending,
+                      label: _sending
+                          ? state.t('Sending OTP...', 'OTP పంపుతోంది...')
+                          : state.t('Send OTP', 'OTP పంపండి'),
+                      onPressed: _sending ? null : _sendSimOtp,
+                    ),
+                  ),
                 ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(child: Divider(color: _forestDark.withValues(alpha: 0.16))),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        state.t('or', 'లేదా'),
+                        style: TextStyle(
+                          color: _forestDark.withValues(alpha: 0.65),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Expanded(child: Divider(color: _forestDark.withValues(alpha: 0.16))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                PressScale(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: _sending ? null : () => _handleGoogleQuickSignIn(state),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: _forestMid.withValues(alpha: 0.14)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            'G',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF4285F4),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              state.t('Continue with Google', 'Google తో కొనసాగండి'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF1F2937),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
               TextButton.icon(
                 onPressed: () {
                   unawaited(SoundService.tap());
@@ -738,7 +1005,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       ? state.t('Back to SIM OTP Login', 'SIM OTP లాగిన్‌కు తిరిగి వెళ్ళండి')
                       : state.t('Emergency Login', 'అత్యవసర లాగిన్'),
                   style: const TextStyle(
-                    color: _gold,
+                    color: _forestDark,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
@@ -760,7 +1027,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           state.t('Enter verification code', 'ధృవీకరణ కోడ్ నమోదు చేయండి'),
           textAlign: TextAlign.center,
           style: tt.headlineMedium?.copyWith(
-            color: Colors.white,
+            color: _forestDark,
             fontSize: 25,
             fontWeight: FontWeight.w800,
           ),
@@ -769,12 +1036,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 13.5),
+            style: TextStyle(color: _forestDark.withValues(alpha: 0.78), fontSize: 13.5),
             children: [
               TextSpan(text: state.t('Code sent to ', 'కోడ్ పంపబడింది ')),
               TextSpan(
                 text: _formattedPhone,
-                style: const TextStyle(color: _lime, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: _forestMid, fontWeight: FontWeight.w800),
               ),
             ],
           ),
@@ -785,17 +1052,17 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           constraints: const BoxConstraints(maxWidth: 400),
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(24),
+            color: Colors.white.withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: _lime.withValues(alpha: 0.38),
-              width: 1.2,
+              color: Colors.white,
+              width: 1.6,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.22),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
+                color: const Color(0xFF1B5E20).withValues(alpha: 0.14),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -990,7 +1257,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           state.t('Login successful', 'లాగిన్ విజయవంతమైంది'),
           textAlign: TextAlign.center,
           style: tt.headlineMedium?.copyWith(
-            color: Colors.white,
+            color: _forestDark,
             fontSize: 26,
             fontWeight: FontWeight.w800,
           ),
@@ -1003,8 +1270,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           ),
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.78),
+            color: _forestDark.withValues(alpha: 0.78),
             fontSize: 13.5,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -1020,63 +1288,72 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(999),
           gradient: LinearGradient(
             colors: onPressed == null
                 ? [
-                    const Color(0xFF2D8A56).withValues(alpha: 0.45),
-                    const Color(0xFF45C67E).withValues(alpha: 0.45),
+                    const Color(0xFF4CAF50).withValues(alpha: 0.45),
+                    const Color(0xFF1B7A2B).withValues(alpha: 0.45),
                   ]
                 : const [
-                    Color(0xFF2A8A54),
-                    Color(0xFF46C97E),
+                    Color(0xFF4CAF50),
+                    Color(0xFF156E25),
                   ],
-          ),
-          border: Border.all(
-            color: _lime.withValues(alpha: 0.75),
-            width: 1.1,
           ),
           boxShadow: onPressed == null
               ? const []
               : [
                   BoxShadow(
-                    color: const Color(0xFF46C97E).withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: const Color(0xFF1B7A2B).withValues(alpha: 0.30),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
                   ),
                 ],
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(999),
             onTap: onPressed,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              padding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (loading) ...[
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
+                  const SizedBox(width: 32),
+                  Expanded(
+                    child: Center(
+                      child: loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                     ),
-                    const SizedBox(width: 10),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  ),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                      size: 18,
                     ),
                   ),
                 ],

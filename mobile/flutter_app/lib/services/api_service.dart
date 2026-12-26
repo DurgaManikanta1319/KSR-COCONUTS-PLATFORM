@@ -145,6 +145,73 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> createCashfreeOrder({
+    required String orderRef,
+    required String productSlug,
+    required String productName,
+    required double unitPrice,
+    required int quantity,
+    required double totalAmount,
+    required String customerName,
+    required String customerPhone,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/cashfree/create-order');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'orderRef': orderRef,
+              'productSlug': productSlug,
+              'productName': productName,
+              'unitPrice': unitPrice,
+              'quantity': quantity,
+              'totalAmount': totalAmount,
+              'customerName': customerName,
+              'customerPhone': customerPhone,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      final trimmed = res.body.trimLeft();
+      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+        return {
+          'configured': false,
+          'error': res.statusCode == 404
+              ? 'Cashfree is not deployed on the live server yet — please use UPI QR or WhatsApp below.'
+              : 'Cashfree gateway temporarily unavailable — please use UPI QR or WhatsApp below.',
+        };
+      }
+      final data = jsonDecode(res.body);
+      if (data is Map<String, dynamic>) return data;
+      return {'configured': false, 'error': 'Unexpected Cashfree response'};
+    } catch (_) {
+      return {
+        'configured': false,
+        'error': 'Cashfree slow/unreachable — please use UPI QR or WhatsApp below.',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyCashfreeOrder(String orderId) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/cashfree/verify');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'orderId': orderId}),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (!res.body.trimLeft().startsWith('{')) return {'paid': false};
+      final data = jsonDecode(res.body);
+      if (data is Map<String, dynamic>) return data;
+      return {'paid': false};
+    } catch (_) {
+      return {'paid': false};
+    }
+  }
+
   Future<bool> recordCustomerLogin({
     required String name,
     required String phone,

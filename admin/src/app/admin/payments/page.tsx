@@ -10,6 +10,8 @@ import {
   MessageSquare,
   CheckCircle2,
   Save,
+  CreditCard,
+  RefreshCw,
 } from 'lucide-react';
 import { UpiQrCode, buildUpiUri } from '@/components/UpiQrCode';
 
@@ -24,6 +26,8 @@ interface PaymentOrderDoc {
   customerName: string;
   customerPhone: string;
   utrNumber: string;
+  paymentGateway?: 'upi_manual' | 'cashfree' | 'whatsapp';
+  gatewayOrderId?: string;
   status: 'pending_verification' | 'verified' | 'rejected';
   createdAt: string;
 }
@@ -59,6 +63,8 @@ export default function AdminPaymentsPage() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'all' | PaymentOrderDoc['status']>('all');
+  const [gatewayFilter, setGatewayFilter] = useState<'all' | 'cashfree' | 'upi_manual'>('all');
+  const [syncingId, setSyncingId] = useState<string | null>(null);
 
   const loadAll = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -222,11 +228,46 @@ export default function AdminPaymentsPage() {
     }
   };
 
+  const syncCashfreeStatus = async (order: PaymentOrderDoc) => {
+    const cfOrderId = order.gatewayOrderId || order.orderRef;
+    setSyncingId(order._id);
+    setError('');
+    setMsg('');
+    try {
+      const res = await fetch('/api/public/cashfree/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: cfOrderId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Cashfree sync failed');
+      setMsg(
+        data.paid
+          ? `Cashfree confirmed PAID for ${order.orderRef}!`
+          : `Cashfree status for ${order.orderRef}: ${data.orderStatus || 'PENDING'}`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Cashfree sync failed');
+    } finally {
+      setSyncingId(null);
+    }
+  };
+
   const verifiedTotal = orders
     .filter((o) => o.status === 'verified')
     .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
 
-  const filtered = filter === 'all' ? orders : orders.filter((o) => o.status === filter);
+  const cashfreeTotal = orders
+    .filter((o) => o.paymentGateway === 'cashfree' && o.status === 'verified')
+    .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+  const filtered = orders.filter((o) => {
+    if (filter !== 'all' && o.status !== filter) return false;
+    if (gatewayFilter === 'cashfree') return o.paymentGateway === 'cashfree';
+    if (gatewayFilter === 'upi_manual') return o.paymentGateway !== 'cashfree';
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -241,12 +282,22 @@ export default function AdminPaymentsPage() {
           </p>
         </div>
 
-        <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-right">
-          <div className="text-[11px] uppercase text-emerald-300/80 font-semibold">
-            Verified UPI Received
+        <div className="flex flex-wrap gap-3">
+          <div className="px-4 py-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 text-right">
+            <div className="text-[11px] uppercase text-indigo-300/80 font-semibold">
+              Cashfree Live Paid
+            </div>
+            <div className="text-xl font-extrabold text-indigo-300">
+              ₹{cashfreeTotal.toLocaleString('en-IN')}
+            </div>
           </div>
-          <div className="text-xl font-extrabold text-emerald-300">
-            ₹{verifiedTotal.toLocaleString('en-IN')}
+          <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-right">
+            <div className="text-[11px] uppercase text-emerald-300/80 font-semibold">
+              Total Verified Received
+            </div>
+            <div className="text-xl font-extrabold text-emerald-300">
+              ₹{verifiedTotal.toLocaleString('en-IN')}
+            </div>
           </div>
         </div>
       </div>
@@ -420,8 +471,27 @@ export default function AdminPaymentsPage() {
       {/* Payments Ledger */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-white">Received &amp; Pending UPI Orders</h2>
-          <div className="flex gap-2">
+          <h2 className="text-base font-semibold text-white">Live Cashfree &amp; UPI Orders</h2>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'all', label: 'All Gateways' },
+                { id: 'cashfree', label: 'Cashfree Live' },
+                { id: 'upi_manual', label: 'UPI Manual' },
+              ] as const
+            ).map((g) => (
+              <button
+                key={g.id}
+                onClick={() => setGatewayFilter(g.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
+                  gatewayFilter === g.id
+                    ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                    : 'bg-white/5 text-neutral-400 hover:text-white'
+                }`}
+              >
+                {g.label}
+              </button>
+            ))}
             {(['all', 'pending_verification', 'verified', 'rejected'] as const).map((s) => (
               <button
                 key={s}
@@ -440,66 +510,93 @@ export default function AdminPaymentsPage() {
 
         {filtered.length === 0 ? (
           <div className="p-8 rounded-2xl bg-[#0b1911] border border-white/10 text-center text-sm text-neutral-400">
-            No UPI payment orders yet.
+            No payment orders found for this filter.
           </div>
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-emerald-500/15 bg-[#0b1911]">
             <table className="w-full text-left text-sm">
               <thead className="bg-black/25 text-xs uppercase text-neutral-400">
                 <tr>
-                  <th className="px-4 py-3">Ref</th>
+                  <th className="px-4 py-3">Ref / Gateway</th>
                   <th className="px-4 py-3">Customer</th>
                   <th className="px-4 py-3">Product × Qty</th>
                   <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">UTR / Status</th>
-                  <th className="px-4 py-3 text-right">Verify</th>
+                  <th className="px-4 py-3">UTR / CF ID &amp; Status</th>
+                  <th className="px-4 py-3 text-right">Verify / Sync</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {filtered.map((o) => (
-                  <tr key={o._id} className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 font-mono text-xs text-emerald-300">{o.orderRef}</td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-white">{o.customerName}</div>
-                      <div className="text-xs text-neutral-400">{o.customerPhone || '—'}</div>
-                    </td>
-                    <td className="px-4 py-3 text-neutral-300">
-                      {o.productName} × {o.quantity}
-                    </td>
-                    <td className="px-4 py-3 font-bold text-emerald-300">
-                      ₹{Number(o.totalAmount).toLocaleString('en-IN')}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="text-xs font-mono text-neutral-300">{o.utrNumber || 'No UTR'}</div>
-                      <span className="text-[10px] uppercase px-2 py-0.5 rounded-full bg-white/5 text-neutral-300">
-                        {o.status.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right space-x-1">
-                      <button
-                        onClick={() => updateStatus(o._id, 'verified')}
-                        className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
-                        title="Mark Verified / Paid"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => updateStatus(o._id, 'rejected')}
-                        className="p-1.5 rounded-lg text-amber-400 hover:bg-amber-500/10 cursor-pointer"
-                        title="Reject"
-                      >
-                        <XCircle className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(o._id)}
-                        className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map((o) => {
+                  const isCf = o.paymentGateway === 'cashfree';
+                  return (
+                    <tr key={o._id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3">
+                        <div className="font-mono text-xs text-emerald-300">{o.orderRef}</div>
+                        <span
+                          className={`mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                            isCf
+                              ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                              : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+                          }`}
+                        >
+                          {isCf && <CreditCard className="w-2.5 h-2.5" />}
+                          {isCf ? 'Cashfree' : 'UPI QR'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-white">{o.customerName}</div>
+                        <div className="text-xs text-neutral-400">{o.customerPhone || '—'}</div>
+                      </td>
+                      <td className="px-4 py-3 text-neutral-300">
+                        {o.productName} × {o.quantity}
+                      </td>
+                      <td className="px-4 py-3 font-bold text-emerald-300">
+                        ₹{Number(o.totalAmount).toLocaleString('en-IN')}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="text-xs font-mono text-neutral-300">
+                          {o.utrNumber || o.gatewayOrderId || 'No UTR'}
+                        </div>
+                        <span className="text-[10px] uppercase px-2 py-0.5 rounded-full bg-white/5 text-neutral-300">
+                          {o.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-1">
+                        {isCf && (
+                          <button
+                            onClick={() => syncCashfreeStatus(o)}
+                            disabled={syncingId === o._id}
+                            className="p-1.5 rounded-lg text-indigo-300 hover:bg-indigo-500/15 cursor-pointer disabled:opacity-50"
+                            title="Sync Live Status from Cashfree"
+                          >
+                            <RefreshCw className={`w-4 h-4 ${syncingId === o._id ? 'animate-spin' : ''}`} />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => updateStatus(o._id, 'verified')}
+                          className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+                          title="Mark Verified / Paid"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => updateStatus(o._id, 'rejected')}
+                          className="p-1.5 rounded-lg text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                          title="Reject"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(o._id)}
+                          className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

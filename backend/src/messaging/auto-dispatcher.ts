@@ -6,6 +6,7 @@ import { startBackgroundNotificationCron } from '@/lib/cron-scheduler';
 import { PREDEFINED_MESSAGES } from './predefined-templates';
 
 let lastDispatchMs = 0;
+let dispatchInFlight: Promise<number> | null = null;
 
 function safePushType(raw: unknown): 'promo' | 'price_drop' | 'order' | 'general' | 'festival' {
   const val = String(raw || 'general');
@@ -74,22 +75,32 @@ function getIstParts(date: Date): { dateKey: string; hhmm: string } {
  */
 export async function runAutoNotificationDispatcher(force = false): Promise<number> {
   startBackgroundNotificationCron();
+  if (dispatchInFlight) return dispatchInFlight;
+
   const nowMs = Date.now();
   if (!force && nowMs - lastDispatchMs < 25_000) return 0;
   lastDispatchMs = nowMs;
 
+  dispatchInFlight = _runDispatcherInternal(nowMs).finally(() => {
+    dispatchInFlight = null;
+  });
+  return dispatchInFlight;
+}
+
+async function _runDispatcherInternal(nowMs: number): Promise<number> {
   const now = new Date(nowMs);
   let dispatched = 0;
 
   try {
-    // 1. Promote scheduled PushNotifications whose time has arrived
-    const dueScheduled = await PushNotification.find({
-      status: 'scheduled',
-      scheduledAt: { $lte: now },
-    });
-    for (const notif of dueScheduled) {
-      notif.status = 'sent';
-      await notif.save();
+    // 1. Atomically claim and promote scheduled PushNotifications whose time has arrived
+    while (true) {
+      const notif = await PushNotification.findOneAndUpdate(
+        { status: 'scheduled', scheduledAt: { $lte: now } },
+        { $set: { status: 'sent' } },
+        { new: true }
+      );
+      if (!notif) break;
+
       void sendFcmPushNotification({
         title: notif.title,
         body: notif.message,
@@ -99,58 +110,88 @@ export async function runAutoNotificationDispatcher(force = false): Promise<numb
       dispatched++;
     }
 
-    // 2. Check MessageTemplates with autoSend enabled
+    // 2. Check MessageTemplates with autoSend enabled using atomic MongoDB claims
     const autoTemplates = await MessageTemplate.find({
       isActive: true,
       autoSend: true,
-    });
+    }).lean();
 
     const istNow = getIstParts(now);
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const istDate = new Date(nowMs + istOffsetMs);
+    const startOfIstDayUtc = new Date(
+      Date.UTC(istDate.getUTCFullYear(), istDate.getUTCMonth(), istDate.getUTCDate()) - istOffsetMs
+    );
 
     for (const tpl of autoTemplates) {
       if (tpl.scheduleMode === 'scheduled_datetime' && tpl.scheduledAt) {
         if (tpl.scheduledAt <= now) {
+          const claimed = await MessageTemplate.findOneAndUpdate(
+            {
+              _id: tpl._id,
+              isActive: true,
+              autoSend: true,
+              scheduleMode: 'scheduled_datetime',
+              scheduledAt: { $lte: now },
+            },
+            { $set: { lastSentAt: now, autoSend: false } },
+            { new: true }
+          );
+          if (!claimed) continue;
+
           await PushNotification.create({
-            title: tpl.title,
-            message: tpl.message,
-            target: tpl.target,
-            type: safePushType(tpl.notificationType),
-            category: tpl.category,
-            trigger: tpl.trigger,
+            title: claimed.title,
+            message: claimed.message,
+            target: claimed.target,
+            type: safePushType(claimed.notificationType),
+            category: claimed.category,
+            trigger: claimed.trigger,
             status: 'sent',
             sentBy: 'auto-scheduler',
           });
-          tpl.lastSentAt = now;
-          tpl.autoSend = false; // one-shot schedule completed
-          await tpl.save();
           void sendFcmPushNotification({
-            title: tpl.title,
-            body: tpl.message,
-            type: safePushType(tpl.notificationType) === 'festival' ? 'promo' : safePushType(tpl.notificationType),
-            target: tpl.target,
+            title: claimed.title,
+            body: claimed.message,
+            type: safePushType(claimed.notificationType) === 'festival' ? 'promo' : safePushType(claimed.notificationType),
+            target: claimed.target,
           }).catch(() => {});
           dispatched++;
         }
       } else if (tpl.scheduleMode === 'daily_time' && tpl.scheduleTime) {
         const lastIst = tpl.lastSentAt ? getIstParts(tpl.lastSentAt).dateKey : '';
         if (lastIst !== istNow.dateKey && istNow.hhmm >= tpl.scheduleTime) {
+          const claimed = await MessageTemplate.findOneAndUpdate(
+            {
+              _id: tpl._id,
+              isActive: true,
+              autoSend: true,
+              scheduleMode: 'daily_time',
+              $or: [
+                { lastSentAt: null },
+                { lastSentAt: { $exists: false } },
+                { lastSentAt: { $lt: startOfIstDayUtc } },
+              ],
+            },
+            { $set: { lastSentAt: now } },
+            { new: true }
+          );
+          if (!claimed) continue;
+
           await PushNotification.create({
-            title: tpl.title,
-            message: tpl.message,
-            target: tpl.target,
-            type: safePushType(tpl.notificationType),
-            category: tpl.category,
-            trigger: tpl.trigger,
+            title: claimed.title,
+            message: claimed.message,
+            target: claimed.target,
+            type: safePushType(claimed.notificationType),
+            category: claimed.category,
+            trigger: claimed.trigger,
             status: 'sent',
             sentBy: 'auto-daily',
           });
-          tpl.lastSentAt = now;
-          await tpl.save();
           void sendFcmPushNotification({
-            title: tpl.title,
-            body: tpl.message,
-            type: safePushType(tpl.notificationType) === 'festival' ? 'promo' : safePushType(tpl.notificationType),
-            target: tpl.target,
+            title: claimed.title,
+            body: claimed.message,
+            type: safePushType(claimed.notificationType) === 'festival' ? 'promo' : safePushType(claimed.notificationType),
+            target: claimed.target,
           }).catch(() => {});
           dispatched++;
         }
