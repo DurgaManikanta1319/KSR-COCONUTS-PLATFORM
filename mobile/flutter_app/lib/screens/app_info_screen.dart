@@ -23,10 +23,23 @@ class _ReleaseEntry {
 
 const List<_ReleaseEntry> _releaseHistory = [
   _ReleaseEntry(
+    version: '1.0.5',
+    buildCode: 'Build 6',
+    date: '27 Dec 2026',
+    badge: 'CURRENT',
+    title: 'KSR Buddy Theme, Help Center, Coins & Hindi Support',
+    highlights: [
+      'Introduced KSR Buddy Theme (Light & Dark Palm), 29 Buddy SVGs, Plus Jakarta Sans Bold, and tap SFX.',
+      'Added Buddy Settings, Buddy Help Center (Call, WhatsApp & Feedback Form), and Permanent Account Deletion.',
+      'Added English, Telugu & Hindi 3-language dropdown, Buddy Coins, and WhatsApp Referral Rewards.',
+      'Added 5-step Buddy App Tour, Cashfree Gateway, Android Launcher Shortcuts, and strict KDM1319 Admin gate.',
+    ],
+  ),
+  _ReleaseEntry(
     version: '1.0.4',
     buildCode: 'Build 5',
     date: '25 Dec 2026',
-    badge: 'CURRENT',
+    badge: 'RELEASE',
     title: 'Smart Delivery Rules, Notification Preview & Direct Media Upload',
     highlights: [
       'Added Android Notification Shade Preview before pushing or scheduling alerts in Admin Panel.',

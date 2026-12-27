@@ -8,8 +8,8 @@ import 'api_service.dart';
 class AppUpdateService {
   AppUpdateService._();
 
-  static const String installedVersion = '1.0.4';
-  static const int installedBuildNumber = 5;
+  static const String installedVersion = '1.0.5';
+  static const int installedBuildNumber = 6;
   static const String installedDisplayVersion = '$installedVersion+$installedBuildNumber';
   static const String applicationId = 'ksrcoconuts.online';
 
@@ -41,6 +41,7 @@ class AppUpdateService {
     }
     return false;
   }
+  
 
   /// True when an AAB update is available for the currently installed build.
   static bool hasUpdateAvailable(AppUpdateConfig config) {
