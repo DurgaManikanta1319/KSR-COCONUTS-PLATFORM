@@ -23,9 +23,9 @@ class SmsService {
           'phone': phone,
           'message': body,
         });
-        if (ok == true) return true;
+        return ok == true;
       } catch (_) {
-        // Fall through to sms: composer fallback
+        return false;
       }
     }
 

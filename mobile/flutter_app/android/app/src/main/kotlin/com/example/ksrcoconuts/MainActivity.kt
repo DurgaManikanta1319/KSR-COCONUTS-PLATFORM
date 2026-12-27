@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
+import android.telephony.SubscriptionManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -182,7 +183,13 @@ class MainActivity : FlutterActivity() {
     private fun sendNativeSms(phone: String, message: String, result: MethodChannel.Result) {
         try {
             val smsManager: SmsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                getSystemService(SmsManager::class.java)
+                val base = getSystemService(SmsManager::class.java)
+                val subId = SubscriptionManager.getDefaultSmsSubscriptionId()
+                if (subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                    base.createForSubscriptionId(subId)
+                } else {
+                    base
+                }
             } else {
                 @Suppress("DEPRECATION")
                 SmsManager.getDefault()
