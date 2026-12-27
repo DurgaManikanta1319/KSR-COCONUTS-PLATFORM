@@ -13,7 +13,9 @@ import '../widgets/shared_widgets.dart';
 import 'catalog_screen.dart';
 import 'cart_screen.dart';
 import 'farm_screen.dart';
+import 'help_center_screen.dart';
 import 'home_screen.dart';
+import 'orders_screen.dart';
 import 'team_screen.dart';
 import 'wholesale_screen.dart';
 
@@ -38,16 +40,53 @@ class _MainShellState extends State<MainShell> {
   bool _popupActive = false;
   AppState? _listenedState;
   Timer? _clockTimer;
+  static const _shortcutsChannel = MethodChannel('com.ksrcoconuts.app/shortcuts');
 
   @override
   void initState() {
     super.initState();
+    _initLauncherShortcuts();
     _clockTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _maybeShowFestivalPopup();
     });
+  }
+
+  Future<void> _initLauncherShortcuts() async {
+    _shortcutsChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onShortcut' && call.arguments is String) {
+        _handleShortcutAction(call.arguments as String);
+      }
+    });
+    try {
+      final initial = await _shortcutsChannel.invokeMethod<String>('getInitialShortcut');
+      if (initial != null && initial.isNotEmpty && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _handleShortcutAction(initial);
+        });
+      }
+    } catch (_) {}
+  }
+
+  void _handleShortcutAction(String action) {
+    final state = AppStateScope.of(context);
+    if (action == 'com.ksrcoconuts.app.SHORTCUT_MARKET') {
+      state.setTab(1);
+    } else if (action == 'com.ksrcoconuts.app.SHORTCUT_BAG') {
+      state.setTab(2);
+    } else if (action == 'com.ksrcoconuts.app.SHORTCUT_ORDERS') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const OrdersScreen()),
+      );
+    } else if (action == 'com.ksrcoconuts.app.SHORTCUT_HELP') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
+      );
+    }
   }
 
   @override
@@ -800,19 +839,31 @@ class _MainShellState extends State<MainShell> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: Container(
-          height: 64,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          height: 66,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(
-            color: cs.surface,
+            color: state.isDark
+                ? const Color(0xFF0A472D)
+                : const Color(0xFFE6F7EA),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: cs.outline.withValues(alpha: 0.55)),
+            border: Border.all(
+              color: const Color(0xFF35C978),
+              width: 1.8,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
+                color: const Color(0xFF35C978).withValues(alpha: 0.45),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+              BoxShadow(
+                color: (state.isDark
+                        ? const Color(0xFFDFFF00)
+                        : const Color(0xFFE8FF70))
+                    .withValues(alpha: 0.25),
+                blurRadius: 20,
               ),
             ],
           ),
@@ -833,12 +884,30 @@ class _MainShellState extends State<MainShell> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
                       decoration: BoxDecoration(
                         gradient: state.tabIndex == item.$1
                             ? const LinearGradient(
-                                colors: [Color(0xFF4CAF50), Color(0xFF1B7A2B)],
+                                colors: [Color(0xFF35C978), Color(0xFF073B25)],
                               )
+                            : null,
+                        border: state.tabIndex == item.$1
+                            ? Border.all(
+                                color: (state.isDark
+                                        ? const Color(0xFFDFFF00)
+                                        : const Color(0xFFE8FF70))
+                                    .withValues(alpha: 0.85),
+                                width: 1.1,
+                              )
+                            : null,
+                        boxShadow: state.tabIndex == item.$1
+                            ? [
+                                BoxShadow(
+                                  color: const Color(0xFF35C978)
+                                      .withValues(alpha: 0.45),
+                                  blurRadius: 10,
+                                ),
+                              ]
                             : null,
                         color: state.tabIndex == item.$1 ? null : Colors.transparent,
                         borderRadius: BorderRadius.circular(999),
@@ -859,10 +928,10 @@ class _MainShellState extends State<MainShell> {
                                 4 => KsrBuddyIcon.farm,
                                 _ => KsrBuddyIcon.team,
                               },
-                              size: 22,
+                              size: 20,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 1),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(

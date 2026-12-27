@@ -984,33 +984,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                   ),
                 ),
               ],
-              const SizedBox(height: 6),
-              TextButton.icon(
-                onPressed: () {
-                  unawaited(SoundService.tap());
-                  setState(() {
-                    _emergencyMode = !_emergencyMode;
-                    _errorText = null;
-                  });
-                },
-                icon: Icon(
-                  _emergencyMode
-                      ? Icons.sms_rounded
-                      : Icons.warning_amber_rounded,
-                  color: _gold,
-                  size: 17,
-                ),
-                label: Text(
-                  _emergencyMode
-                      ? state.t('Back to SIM OTP Login', 'SIM OTP లాగిన్‌కు తిరిగి వెళ్ళండి')
-                      : state.t('Emergency Login', 'అత్యవసర లాగిన్'),
-                  style: const TextStyle(
-                    color: _forestDark,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -1085,8 +1058,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                     final borderColor = _otpInvalid
                         ? Colors.redAccent
                         : (hasDigit || hovered
-                            ? _lime
-                            : Colors.white.withValues(alpha: 0.22));
+                            ? const Color(0xFF35C978)
+                            : const Color(0xFF073B25).withValues(alpha: 0.35));
 
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -1102,17 +1075,21 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                             width: 56,
                             height: 62,
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.30),
+                              color: hasDigit
+                                  ? const Color(0xFFD8EEDC)
+                                  : const Color(0xFFF3F9E9),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: borderColor,
-                                width: _otpInvalid || hasDigit ? 1.8 : 1.1,
+                                width: _otpInvalid || hasDigit ? 2.0 : 1.4,
                               ),
                               boxShadow: hasDigit || _otpInvalid
                                   ? [
                                       BoxShadow(
-                                        color: (_otpInvalid ? Colors.redAccent : _lime)
-                                            .withValues(alpha: 0.24),
+                                        color: (_otpInvalid
+                                                ? Colors.redAccent
+                                                : const Color(0xFF35C978))
+                                            .withValues(alpha: 0.28),
                                         blurRadius: 10,
                                       ),
                                     ]
@@ -1125,10 +1102,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                 textAlign: TextAlign.center,
                                 keyboardType: TextInputType.number,
                                 maxLength: 4,
+                                cursorColor: const Color(0xFF073B25),
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: Color(0xFF073B25),
                                   fontSize: 24,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w900,
                                 ),
                                 decoration: const InputDecoration(
                                   counterText: '',
@@ -1136,6 +1114,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                   enabledBorder: InputBorder.none,
                                   focusedBorder: InputBorder.none,
                                   filled: false,
+                                  fillColor: Colors.transparent,
                                   contentPadding: EdgeInsets.zero,
                                 ),
                                 onChanged: (v) => _onOtpBoxChanged(i, v),
@@ -1150,21 +1129,37 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
               ),
               if (_errorText != null) ...[
                 const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.6)),
-                  ),
-                  child: Text(
-                    _errorText!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFFFB4AB),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                KsrShakeOnError(
+                  errorKey: _errorText,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFEBEE),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFD32F2F), width: 1.4),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: Color(0xFFB71C1C),
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            _errorText!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFFB71C1C),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1193,9 +1188,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                             : state.t('Resend OTP', 'Resend OTP'),
                         style: TextStyle(
                           color: _resendRemaining > 0
-                              ? Colors.white.withValues(alpha: 0.45)
-                              : _lime,
-                          fontWeight: FontWeight.w700,
+                              ? _forestDark.withValues(alpha: 0.45)
+                              : _forestMid,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -1214,10 +1209,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                         });
                       },
                       child: Text(
-                        state.t('Change number', 'Change number'),
+                        state.t('Change number', 'నంబర్ మార్చండి'),
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          fontWeight: FontWeight.w600,
+                          color: _forestDark.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),

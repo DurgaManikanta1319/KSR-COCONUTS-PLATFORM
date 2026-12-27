@@ -9,7 +9,9 @@ import '../widgets/purly_edit_popup.dart';
 import '../widgets/shared_widgets.dart';
 import 'admin_screen.dart';
 import 'ai_buddy_screen.dart';
+import 'help_center_screen.dart';
 import 'orders_screen.dart';
+import 'settings_screen.dart';
 import 'subscription_screen.dart';
 import '../widgets/ksr_buddy.dart';
 
@@ -124,19 +126,47 @@ class HomeScreen extends StatelessWidget {
                 slivers: [
                   SliverAppBar(
                     pinned: true,
-                    toolbarHeight: 66,
-                    backgroundColor: appBarBg,
+                    toolbarHeight: 74,
+                    backgroundColor: Colors.transparent,
                     surfaceTintColor: Colors.transparent,
                     elevation: 0,
-                    titleSpacing: 12,
-                    title: Row(
-                      children: [
+                    titleSpacing: 10,
+                    automaticallyImplyLeading: false,
+                    title: Container(
+                      height: 58,
+                      padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF0A472D).withValues(alpha: 0.96)
+                            : const Color(0xFFE6F7EA).withValues(alpha: 0.96),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: const Color(0xFF35C978),
+                          width: 1.7,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF35C978).withValues(alpha: 0.38),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                          BoxShadow(
+                            color: (isDark
+                                    ? const Color(0xFFDFFF00)
+                                    : const Color(0xFFE8FF70))
+                                .withValues(alpha: 0.20),
+                            blurRadius: 18,
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
                         Container(
-                          width: 38,
-                          height: 38,
+                          width: 36,
+                          height: 36,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(color: cardBorder, width: 1.4),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF35C978), width: 1.5),
                             boxShadow: [
                               BoxShadow(
                                 color: shadowColor,
@@ -152,7 +182,7 @@ class HomeScreen extends StatelessWidget {
                             errorBuilder: (_, _, _) => Image.asset('assets/images/app_icon.png', fit: BoxFit.cover),
                           ),
                         ),
-                        const SizedBox(width: 9),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -163,7 +193,7 @@ class HomeScreen extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: tt.titleLarge?.copyWith(
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w900,
                                   color: headingColor,
                                 ),
@@ -182,9 +212,9 @@ class HomeScreen extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 10.5,
+                                        fontSize: 10,
                                         color: subtextColor,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -193,12 +223,11 @@ class HomeScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                    actions: [
                       IconButton(
                         tooltip: state.t('Notifications', 'నోటిఫికేషన్లు'),
                         visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                         onPressed: () {
                           SoundService.notification();
                           _showNotificationsSheet(context);
@@ -209,13 +238,15 @@ class HomeScreen extends StatelessWidget {
                             isLabelVisible: state.unreadNotificationCount > 0,
                             label: Text('${state.unreadNotificationCount}'),
                             backgroundColor: const Color(0xFFD32F2F),
-                            child: const KsrBuddySvg(KsrBuddyIcon.notification, size: 24),
+                            child: const KsrBuddySvg(KsrBuddyIcon.notification, size: 22),
                           ),
                         ),
                       ),
                       IconButton(
                         tooltip: state.t('My Orders', 'నా ఆర్డర్లు'),
                         visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const OrdersScreen()),
@@ -223,14 +254,67 @@ class HomeScreen extends StatelessWidget {
                         icon: Badge(
                           isLabelVisible: state.orders.isNotEmpty,
                           label: Text('${state.orders.length}'),
-                          child: const KsrBuddySvg(KsrBuddyIcon.receipt, size: 23),
+                          child: const KsrBuddySvg(KsrBuddyIcon.receipt, size: 21),
                         ),
                       ),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: state.toggleLanguage,
+                      IconButton(
+                        tooltip: state.t('Buddy Settings', 'బడ్డీ సెట్టింగ్స్'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        ),
+                        icon: const KsrBuddySvg(KsrBuddyIcon.settings, size: 22),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: state.t('Language', 'భాష', 'भाषा'),
+                        onSelected: state.setLanguage,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        itemBuilder: (ctx) => [
+                          PopupMenuItem(
+                            value: 'en',
+                            child: Row(
+                              children: [
+                                if (state.language == 'en')
+                                  const Icon(Icons.check_rounded, size: 16, color: Color(0xFF35C978))
+                                else
+                                  const SizedBox(width: 16),
+                                const SizedBox(width: 8),
+                                const Text('English (EN)', style: TextStyle(fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'te',
+                            child: Row(
+                              children: [
+                                if (state.language == 'te')
+                                  const Icon(Icons.check_rounded, size: 16, color: Color(0xFF35C978))
+                                else
+                                  const SizedBox(width: 16),
+                                const SizedBox(width: 8),
+                                const Text('తెలుగు (Telugu)', style: TextStyle(fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'hi',
+                            child: Row(
+                              children: [
+                                if (state.language == 'hi')
+                                  const Icon(Icons.check_rounded, size: 16, color: Color(0xFF35C978))
+                                else
+                                  const SizedBox(width: 16),
+                                const SizedBox(width: 8),
+                                const Text('हिंदी (Hindi)', style: TextStyle(fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                        ],
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                           decoration: BoxDecoration(
                             color: cardBg,
                             borderRadius: BorderRadius.circular(20),
@@ -240,25 +324,36 @@ class HomeScreen extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                state.isTelugu ? 'EN' : 'తెలుగు',
+                                state.languageLabel,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: headingColor,
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: headingColor),
+                              Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: headingColor),
                             ],
                           ),
                         ),
                       ),
                       PopupMenuButton<String>(
                         tooltip: state.t('Menu', 'మెనూ'),
-                        icon: Icon(Icons.more_vert_rounded, size: 21, color: headingColor),
+                        padding: EdgeInsets.zero,
+                        icon: Icon(Icons.more_vert_rounded, size: 20, color: headingColor),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         onSelected: (value) {
-                          if (value == 'admin') {
+                          if (value == 'settings') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                            );
+                          } else if (value == 'help') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
+                            );
+                          } else if (value == 'admin') {
                             Navigator.of(context).push(
                               PageRouteBuilder(
                                 transitionDuration: const Duration(milliseconds: 380),
@@ -283,6 +378,26 @@ class HomeScreen extends StatelessWidget {
                           }
                         },
                         itemBuilder: (ctx) => [
+                          PopupMenuItem<String>(
+                            value: 'settings',
+                            child: Row(
+                              children: [
+                                const KsrBuddySvg(KsrBuddyIcon.settings, size: 19),
+                                const SizedBox(width: 10),
+                                Text(state.t('Buddy Settings', 'బడ్డీ సెట్టింగ్స్')),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem<String>(
+                            value: 'help',
+                            child: Row(
+                              children: [
+                                const KsrBuddySvg(KsrBuddyIcon.chat, size: 19),
+                                const SizedBox(width: 10),
+                                Text(state.t('Help Center', 'సహాయ కేంద్రం')),
+                              ],
+                            ),
+                          ),
                           PopupMenuItem<String>(
                             value: 'admin',
                             child: Row(
@@ -324,8 +439,9 @@ class HomeScreen extends StatelessWidget {
                             ),
                         ],
                       ),
-                      const SizedBox(width: 2),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),

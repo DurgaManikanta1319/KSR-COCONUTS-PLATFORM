@@ -6,8 +6,10 @@ import '../widgets/ksr_buddy.dart';
 import '../widgets/purly_edit_popup.dart';
 import '../widgets/shared_widgets.dart';
 import 'app_info_screen.dart';
+import 'help_center_screen.dart';
 import 'legal_policies_screen.dart';
 import 'orders_screen.dart';
+import 'settings_screen.dart';
 
 class FarmScreen extends StatelessWidget {
   const FarmScreen({super.key});
@@ -476,6 +478,55 @@ class FarmScreen extends StatelessWidget {
                     title: state.t('App Settings & Contact', 'యాప్ సెట్టింగ్స్ & సంప్రదింపు'),
                     accentGreen: accentGreen,
                     headingColor: headingColor,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF35C978),
+                            foregroundColor: const Color(0xFF073B25),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                          ),
+                          icon: const KsrBuddySvg(KsrBuddyIcon.settings, size: 18),
+                          label: Text(
+                            state.t('Buddy Settings', 'బడ్డీ సెట్టింగ్స్'),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isDark ? const Color(0xFF0A472D) : const Color(0xFFE6F7EA),
+                            foregroundColor: headingColor,
+                            side: const BorderSide(color: Color(0xFF35C978)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
+                          ),
+                          icon: const KsrBuddySvg(KsrBuddyIcon.chat, size: 18),
+                          label: Text(
+                            state.t('Help Center', 'సహాయ కేంద్రం'),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
 

@@ -3,14 +3,12 @@ import { requireAdminAndDb } from '@/lib/admin-api';
 import { notifyResourceChanged, recordAuditLog } from '@/lib/site-sync';
 import { sendFcmPushNotification } from '@/lib/fcm';
 import { PushNotification } from '@/models/PushNotification';
-import { runAutoNotificationDispatcher } from '@/messaging/auto-dispatcher';
 
 export async function GET() {
   const auth = await requireAdminAndDb();
   if (!auth.ok) return auth.response;
 
   try {
-    await runAutoNotificationDispatcher(true);
     const items = await PushNotification.find().sort({ createdAt: -1 }).limit(80).lean();
     return NextResponse.json({ items });
   } catch (error) {

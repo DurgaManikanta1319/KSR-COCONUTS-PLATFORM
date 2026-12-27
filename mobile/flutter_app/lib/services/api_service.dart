@@ -407,4 +407,212 @@ class ApiService {
       return false;
     }
   }
+
+  /// Submits validated user feedback/suggestions to MongoDB via `/api/public/feedback`.
+  Future<({bool ok, String? error, String? id})> submitFeedback({
+    required String category,
+    required String subject,
+    required String message,
+    String? screenshotDataUrl,
+    required String customerName,
+    required String phone,
+    String appVersion = '1.0.4',
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/feedback');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'category': category,
+              'subject': subject,
+              'message': message,
+              'screenshotDataUrl': screenshotDataUrl ?? '',
+              'customerName': customerName,
+              'phone': phone,
+              'appVersion': appVersion,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode == 201 && body['ok'] == true) {
+        return (ok: true, error: null, id: body['id']?.toString());
+      }
+      return (
+        ok: false,
+        error: (body['error'] ?? 'Could not submit feedback (${res.statusCode})')
+            .toString(),
+        id: null,
+      );
+    } catch (e) {
+      return (
+        ok: false,
+        error: 'Network error while submitting feedback: $e',
+        id: null,
+      );
+    }
+  }
+
+  /// Executes permanent account deletion / PII anonymization via `/api/public/delete-account`.
+  Future<({bool ok, String? error, String? retentionNote})> deleteAccount({
+    required String phone,
+    required String confirmationText,
+    required bool verified,
+    String? reason,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/delete-account');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'phone': phone,
+              'confirmationText': confirmationText,
+              'verified': verified,
+              'reason': reason ?? '',
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode == 200 && body['ok'] == true) {
+        return (
+          ok: true,
+          error: null,
+          retentionNote: body['retentionNote']?.toString(),
+        );
+      }
+      return (
+        ok: false,
+        error: (body['error'] ?? 'Account deletion failed (${res.statusCode})')
+            .toString(),
+        retentionNote: null,
+      );
+    } catch (e) {
+      return (
+        ok: false,
+        error: 'Network error during account deletion: $e',
+        retentionNote: null,
+      );
+    }
+  }
+
+  Future<({int coinsBalance, String referralCode, String referredBy})?> fetchRewards(
+    String phone,
+  ) async {
+    if (phone.trim().isEmpty) return null;
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/api/public/rewards?phone=${Uri.encodeComponent(phone.trim())}',
+      );
+      final res = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final b = jsonDecode(res.body) as Map<String, dynamic>;
+        return (
+          coinsBalance: (b['coinsBalance'] as num?)?.toInt() ?? 0,
+          referralCode: (b['referralCode'] ?? '').toString(),
+          referredBy: (b['referredBy'] ?? '').toString(),
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<({int earned, int coinsBalance})?> earnCoins({
+    required String phone,
+    required double orderAmount,
+  }) async {
+    if (phone.trim().isEmpty) return null;
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/rewards');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'action': 'earn',
+              'phone': phone.trim(),
+              'orderAmount': orderAmount,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final b = jsonDecode(res.body) as Map<String, dynamic>;
+        return (
+          earned: (b['earned'] as num?)?.toInt() ?? 0,
+          coinsBalance: (b['coinsBalance'] as num?)?.toInt() ?? 0,
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<int?> redeemCoins({
+    required String phone,
+    required int coins,
+  }) async {
+    if (phone.trim().isEmpty || coins <= 0) return null;
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/rewards');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'action': 'redeem',
+              'phone': phone.trim(),
+              'coins': coins,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final b = jsonDecode(res.body) as Map<String, dynamic>;
+        return (b['coinsBalance'] as num?)?.toInt();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<({bool ok, String? error, int bonus, int coinsBalance})> applyReferralCode({
+    required String phone,
+    required String referralCode,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/public/rewards');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'action': 'apply_referral',
+              'phone': phone.trim(),
+              'referralCode': referralCode.trim().toUpperCase(),
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      final b = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode == 200 && b['ok'] == true) {
+        return (
+          ok: true,
+          error: null,
+          bonus: (b['bonus'] as num?)?.toInt() ?? 25,
+          coinsBalance: (b['coinsBalance'] as num?)?.toInt() ?? 0,
+        );
+      }
+      return (
+        ok: false,
+        error: (b['error'] ?? 'Could not apply referral code').toString(),
+        bonus: 0,
+        coinsBalance: 0,
+      );
+    } catch (e) {
+      return (
+        ok: false,
+        error: 'Network error: $e',
+        bonus: 0,
+        coinsBalance: 0,
+      );
+    }
+  }
 }

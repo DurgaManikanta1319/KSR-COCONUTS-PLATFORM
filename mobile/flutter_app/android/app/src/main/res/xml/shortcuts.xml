@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_market"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_market_short"
+        android:shortcutLongLabel="@string/shortcut_market_long">
+        <intent
+            android:action="com.ksrcoconuts.app.SHORTCUT_MARKET"
+            android:targetPackage="ksrcoconuts.online"
+            android:targetClass="com.example.ksrcoconuts.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_bag"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_bag_short"
+        android:shortcutLongLabel="@string/shortcut_bag_long">
+        <intent
+            android:action="com.ksrcoconuts.app.SHORTCUT_BAG"
+            android:targetPackage="ksrcoconuts.online"
+            android:targetClass="com.example.ksrcoconuts.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_orders"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_orders_short"
+        android:shortcutLongLabel="@string/shortcut_orders_long">
+        <intent
+            android:action="com.ksrcoconuts.app.SHORTCUT_ORDERS"
+            android:targetPackage="ksrcoconuts.online"
+            android:targetClass="com.example.ksrcoconuts.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_help"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_help_short"
+        android:shortcutLongLabel="@string/shortcut_help_long">
+        <intent
+            android:action="com.ksrcoconuts.app.SHORTCUT_HELP"
+            android:targetPackage="ksrcoconuts.online"
+            android:targetClass="com.example.ksrcoconuts.MainActivity" />
+    </shortcut>
+</shortcuts>

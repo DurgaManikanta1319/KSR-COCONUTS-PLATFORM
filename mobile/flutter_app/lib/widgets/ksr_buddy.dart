@@ -156,6 +156,8 @@ class KsrBuddyAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final glowHighlight = isDark ? const Color(0xFFDFFF00) : const Color(0xFFE8FF70);
     final meta = _metaForRole(role);
     final moodEmoji = _emojiForMood(mood, meta.emoji);
     final isBobbing = mood == KsrBuddyMood.happy ||
@@ -170,25 +172,34 @@ class KsrBuddyAvatar extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFF81C784), width: 1.8),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00E676).withValues(alpha: 0.24),
-                  blurRadius: 12,
+          RepaintBoundary(
+            child: KsrScanningRing(
+              size: size,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFF35C978), width: 2.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF35C978).withValues(alpha: 0.45),
+                      blurRadius: 10,
+                    ),
+                    BoxShadow(
+                      color: glowHighlight.withValues(alpha: isDark ? 0.40 : 0.28),
+                      blurRadius: 18,
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              'assets/images/coconut_buddy.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(meta.icon, color: meta.badgeColor, size: size * 0.55),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  'assets/images/coconut_buddy.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Icon(meta.icon, color: meta.badgeColor, size: size * 0.55),
+                ),
+              ),
             ),
           ),
           Positioned(
@@ -209,18 +220,21 @@ class KsrBuddyAvatar extends StatelessWidget {
           Positioned(
             left: -4,
             top: -4,
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 4),
-                ],
-              ),
-              child: Text(
-                moodEmoji,
-                style: TextStyle(fontSize: size * 0.24, height: 1.0),
+            child: KsrPulseGlow(
+              maxScale: 1.12,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 4),
+                  ],
+                ),
+                child: Text(
+                  moodEmoji,
+                  style: TextStyle(fontSize: size * 0.24, height: 1.0),
+                ),
               ),
             ),
           ),
@@ -263,32 +277,33 @@ class KsrBuddyGuideCard extends StatelessWidget {
     final cardBg = isDark
         ? const Color(0xFF0F2D19).withValues(alpha: 0.94)
         : Colors.white.withValues(alpha: 0.97);
-    final border = isDark
-        ? const Color(0xFF2E7D32).withValues(alpha: 0.6)
-        : const Color(0xFF81C784);
     final headingColor = isDark ? const Color(0xFFE8FAED) : const Color(0xFF0B3B13);
     final subColor = isDark ? const Color(0xFFD5F5D8) : const Color(0xFF1F4D27);
 
     return FadeSlideIn(
       duration: const Duration(milliseconds: 280),
       offsetY: 10,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: cardBg,
+      child: RepaintBoundary(
+        child: KsrShimmerSweep(
+          borderRadius: BorderRadius.circular(20),
+          duration: const Duration(milliseconds: 2600),
+          child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: border, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF00C853).withValues(alpha: isDark ? 0.22 : 0.16),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF35C978), width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF35C978).withValues(alpha: isDark ? 0.35 : 0.22),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-            ],
-          ),
           child: Row(
             children: [
               KsrBuddyAvatar(role: role, mood: mood, size: 46),
@@ -354,6 +369,8 @@ class KsrBuddyGuideCard extends StatelessWidget {
               ],
             ],
           ),
+        ),
+      ),
         ),
       ),
     );

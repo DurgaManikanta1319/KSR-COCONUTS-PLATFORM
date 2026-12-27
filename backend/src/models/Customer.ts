@@ -9,6 +9,9 @@ export interface ICustomer {
   segment: 'retail' | 'wholesale' | 'vip';
   totalOrders: number;
   totalSpent: number;
+  coinsBalance: number;
+  referralCode: string;
+  referredBy: string;
   notes: string;
   createdAt?: Date;
 }
@@ -27,6 +30,9 @@ const CustomerSchema = new Schema<ICustomer>(
     },
     totalOrders: { type: Number, default: 0, min: 0 },
     totalSpent: { type: Number, default: 0, min: 0 },
+    coinsBalance: { type: Number, default: 0, min: 0 },
+    referralCode: { type: String, default: '', trim: true, uppercase: true },
+    referredBy: { type: String, default: '', trim: true, uppercase: true },
     notes: { type: String, default: '' },
   },
   { timestamps: true }

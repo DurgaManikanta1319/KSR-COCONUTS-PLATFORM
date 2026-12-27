@@ -9,11 +9,13 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.CancellationSignal
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,6 +26,7 @@ class MainActivity : FlutterActivity() {
         private const val SMS_CHANNEL = "com.ksrcoconuts.app/sms"
         private const val PERMISSIONS_CHANNEL = "com.ksrcoconuts.app/permissions"
         private const val BIOMETRIC_CHANNEL = "com.ksrcoconuts.app/biometric"
+        private const val SHORTCUTS_CHANNEL = "com.ksrcoconuts.app/shortcuts"
         private const val REQ_CALL_PHONE = 4101
         private const val REQ_SEND_SMS = 4102
         private const val REQ_ALL_PERMISSIONS = 4103
@@ -39,9 +42,36 @@ class MainActivity : FlutterActivity() {
 
     private var pendingAllPermsResult: MethodChannel.Result? = null
     private var pendingBiometricResult: MethodChannel.Result? = null
+    private var shortcutsChannel: MethodChannel? = null
+    private var initialShortcutAction: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        super.onCreate(savedInstanceState)
+        initialShortcutAction = intent?.action
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val action = intent.action
+        if (!action.isNullOrEmpty() && action.startsWith("com.ksrcoconuts.app.SHORTCUT_")) {
+            shortcutsChannel?.invokeMethod("onShortcut", action)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        shortcutsChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHORTCUTS_CHANNEL)
+        shortcutsChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "getInitialShortcut") {
+                result.success(initialShortcutAction)
+                initialShortcutAction = null
+            } else {
+                result.notImplemented()
+            }
+        }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DIALER_CHANNEL)
             .setMethodCallHandler { call, result ->

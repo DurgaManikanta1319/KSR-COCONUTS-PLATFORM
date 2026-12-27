@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
 import '../services/sound_service.dart';
@@ -17,6 +20,58 @@ class CartScreen extends StatefulWidget {
 class _CartScreenState extends State<CartScreen> {
   final _couponCtrl = TextEditingController();
   String _selectedSlot = 'Morning (6 AM - 9 AM)';
+
+  Future<void> _maybePromptPlayStoreReview(BuildContext context, AppState state) async {
+    if (state.hasRatedApp || !context.mounted) return;
+    final rate = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const KsrBuddyAvatar(
+              role: KsrBuddyRole.ai,
+              mood: KsrBuddyMood.love,
+              size: 40,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                state.t('Enjoying KSR Coconuts?', 'KSR Coconuts నచ్చిందా?'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          state.t(
+            'Tap below to rate us 5 stars on Google Play! Your review helps our Ethakota farmers grow.',
+            'Google Play లో మాకు రేటింగ్ ఇవ్వండి! మీ సమీక్ష మా రైతులకు ఎంతో సహాయపడుతుంది.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(state.t('Later', 'తర్వాత')),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.star_rounded),
+            label: Text(state.t('Rate on Play Store', 'రేట్ చేయండి')),
+          ),
+        ],
+      ),
+    );
+    if (rate == true) {
+      await state.setHasRatedApp();
+      final marketUri = Uri.parse('market://details?id=ksrcoconuts.online');
+      final webUri = Uri.parse('https://play.google.com/store/apps/details?id=ksrcoconuts.online');
+      if (await canLaunchUrl(marketUri)) {
+        await launchUrl(marketUri, mode: LaunchMode.externalApplication);
+      } else {
+        await launchUrl(webUri, mode: LaunchMode.externalApplication);
+      }
+    }
+  }
 
   static const _deliverySlots = [
     ('Morning', '(6 AM - 9 AM)', 'Morning (6 AM - 9 AM)'),
@@ -1160,6 +1215,33 @@ class _CartScreenState extends State<CartScreen> {
             ],
           ),
         ),
+        if (state.coinsBalance > 0) ...[
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: cardBorder),
+            ),
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+              secondary: const KsrBuddySvg(KsrBuddyIcon.coconut, size: 24),
+              title: Text(
+                state.t(
+                  'Use Buddy Coins (🪙 ${state.coinsBalance} available)',
+                  'బడ్డీ నాణేలు వాడండి (🪙 ${state.coinsBalance} ఉన్నాయి)',
+                ),
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: headingColor),
+              ),
+              subtitle: Text(
+                state.t('1 Coin = ₹1 instant discount', '1 నాణెం = ₹1 తగ్గింపు'),
+                style: TextStyle(fontSize: 11.5, color: subtextColor),
+              ),
+              value: state.useCoinsAtCheckout,
+              onChanged: state.setUseCoinsAtCheckout,
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
 
         // Primary Checkout Button
@@ -1180,14 +1262,27 @@ class _CartScreenState extends State<CartScreen> {
                 );
                 return;
               }
+              final coinsDiscount = state.useCoinsAtCheckout
+                  ? math.min(state.coinsBalance.toDouble(), math.max(0.0, state.grandTotal - 1))
+                  : 0.0;
+              final payableAmount = (state.grandTotal - coinsDiscount).clamp(1.0, double.infinity);
               final summary = items.map((i) => '${i.product.title.en} x${i.quantity}').join(', ');
               showUpiCheckoutSheet(
                 context,
-                amount: state.grandTotal,
+                amount: payableAmount,
                 summaryLabel: '$summary ($_selectedSlot)',
                 primarySlug: items.first.product.slug,
                 totalQty: state.totalCartCount,
-                onSuccessClear: state.clearCart,
+                onSuccessClear: () {
+                  if (coinsDiscount > 0) {
+                    unawaited(state.redeemUsedCoins(coinsDiscount.round()));
+                  }
+                  unawaited(state.earnCoinsForOrder(payableAmount));
+                  state.clearCart();
+                  if (context.mounted) {
+                    unawaited(_maybePromptPlayStoreReview(context, state));
+                  }
+                },
               );
             },
             child: Container(
@@ -1211,7 +1306,7 @@ class _CartScreenState extends State<CartScreen> {
                   const Icon(Icons.shopping_cart_checkout_rounded, color: Colors.white, size: 20),
                   const SizedBox(width: 8),
                   Text(
-                    '${state.t('Pay via UPI', 'UPI ద్వారా చెల్లించండి')} • ₹${state.grandTotal.toStringAsFixed(0)}',
+                    '${state.t('Pay via UPI', 'UPI ద్వారా చెల్లించండి')} • ₹${(state.useCoinsAtCheckout ? (state.grandTotal - math.min(state.coinsBalance.toDouble(), math.max(0.0, state.grandTotal - 1))).clamp(1.0, double.infinity) : state.grandTotal).toStringAsFixed(0)}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 15,

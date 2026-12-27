@@ -127,9 +127,31 @@ class AdminTheme {
     final p = AdminPalette.of(preset);
     final isLight = p.brightness == Brightness.light;
     final base = isLight ? ThemeData.light(useMaterial3: true) : ThemeData.dark(useMaterial3: true);
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+    final jakarta = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
       bodyColor: p.textPrimary,
       displayColor: p.textPrimary,
+    );
+    TextStyle? bold(TextStyle? s) => GoogleFonts.plusJakartaSans(
+          textStyle: s,
+          fontWeight: FontWeight.w700,
+          color: p.textPrimary,
+        );
+    final textTheme = jakarta.copyWith(
+      displayLarge: bold(jakarta.displayLarge),
+      displayMedium: bold(jakarta.displayMedium),
+      displaySmall: bold(jakarta.displaySmall),
+      headlineLarge: bold(jakarta.headlineLarge),
+      headlineMedium: bold(jakarta.headlineMedium),
+      headlineSmall: bold(jakarta.headlineSmall),
+      titleLarge: bold(jakarta.titleLarge),
+      titleMedium: bold(jakarta.titleMedium),
+      titleSmall: bold(jakarta.titleSmall),
+      bodyLarge: bold(jakarta.bodyLarge),
+      bodyMedium: bold(jakarta.bodyMedium),
+      bodySmall: bold(jakarta.bodySmall),
+      labelLarge: bold(jakarta.labelLarge),
+      labelMedium: bold(jakarta.labelMedium),
+      labelSmall: bold(jakarta.labelSmall),
     );
 
     return base.copyWith(

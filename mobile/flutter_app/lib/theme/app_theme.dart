@@ -3,27 +3,37 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/site_models.dart';
 
 class AppColors {
-  // Light: Warm Tropical Boutique
-  static const lightBg = Color(0xFFFAF7F2);
-  static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSurfaceAlt = Color(0xFFF2ECE2);
-  static const lightPrimary = Color(0xFF143D2B); // Deep Palm Forest
-  static const lightAccent = Color(0xFFC86D3B); // Terracotta Coconut Husk
-  static const lightFresh = Color(0xFF2D8A56); // Tender Green
-  static const lightText = Color(0xFF1B241E);
-  static const lightTextMuted = Color(0xFF6B736C);
-  static const lightBorder = Color(0xFFE6DDD0);
+  // KSR Buddy Brand Tokens
+  static const buddyGreen = Color(0xFF35C978);
+  static const neonYellow = Color(0xFFDFFF00); // Dark mode electric lime-yellow
+  static const softNeonYellow = Color(0xFFE8FF70); // Light mode soft neon yellow
+  static const palmForest = Color(0xFF073B25);
+  static const coconutCream = Color(0xFFF3F9E9);
+  static const mintSurface = Color(0xFFD8EEDC);
+  static const coconutBrown = Color(0xFFA65B42);
+  static const aquaLive = Color(0xFF22D3EE);
 
-  // Dark: Deep Jungle Espresso
-  static const darkBg = Color(0xFF101613);
-  static const darkSurface = Color(0xFF19221D);
-  static const darkSurfaceAlt = Color(0xFF222E27);
-  static const darkPrimary = Color(0xFF5CC98B); // Crisp Sage
-  static const darkAccent = Color(0xFFE5A952); // Warm Amber Gold
-  static const darkFresh = Color(0xFF42B877);
-  static const darkText = Color(0xFFF3F5F2);
-  static const darkTextMuted = Color(0xFF9AA79F);
-  static const darkBorder = Color(0xFF2B3830);
+  // Light Buddy Mode
+  static const lightBg = coconutCream; // #F3F9E9
+  static const lightSurface = mintSurface; // #D8EEDC
+  static const lightSurfaceAlt = Color(0xFFE6F5E8);
+  static const lightPrimary = buddyGreen; // #35C978
+  static const lightAccent = coconutBrown; // #A65B42 (Prices & details)
+  static const lightFresh = softNeonYellow; // #E8FF70 (Highlights)
+  static const lightText = palmForest; // #073B25 (Text & icons)
+  static const lightTextMuted = Color(0xFF2B5944);
+  static const lightBorder = Color(0xFF9EDBB7);
+
+  // Dark Buddy Mode
+  static const darkBg = Color(0xFF042215); // Deep Palm Forest backdrop
+  static const darkSurface = palmForest; // #073B25
+  static const darkSurfaceAlt = Color(0xFF0C4D31);
+  static const darkPrimary = buddyGreen; // #35C978
+  static const darkAccent = neonYellow; // #DFFF00
+  static const darkFresh = aquaLive;
+  static const darkText = coconutCream; // #F3F9E9
+  static const darkTextMuted = Color(0xFFA8D5BA);
+  static const darkBorder = Color(0xFF1D6E48);
 }
 
 class _SeasonalPalette {
@@ -130,31 +140,84 @@ class _SeasonalPalette {
       };
 }
 
+class _KsrPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _KsrPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.04),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
 class AppTheme {
+  static TextTheme _boldJakartaTextTheme(TextTheme base, Color textColor) {
+    TextStyle? boldStyle(TextStyle? s, {double? fontSize, FontWeight weight = FontWeight.w700, double? letterSpacing}) {
+      return GoogleFonts.plusJakartaSans(
+        textStyle: s,
+        fontSize: fontSize ?? s?.fontSize,
+        fontWeight: weight,
+        color: textColor,
+        letterSpacing: letterSpacing ?? s?.letterSpacing,
+      );
+    }
+
+    final jakarta = GoogleFonts.plusJakartaSansTextTheme(base);
+    return jakarta.copyWith(
+      displayLarge: boldStyle(jakarta.displayLarge, fontSize: 30, weight: FontWeight.w800, letterSpacing: -0.5),
+      displayMedium: boldStyle(jakarta.displayMedium, weight: FontWeight.w800),
+      displaySmall: boldStyle(jakarta.displaySmall, weight: FontWeight.w700),
+      headlineLarge: boldStyle(jakarta.headlineLarge, weight: FontWeight.w800),
+      headlineMedium: boldStyle(jakarta.headlineMedium, fontSize: 22, weight: FontWeight.w700),
+      headlineSmall: boldStyle(jakarta.headlineSmall, weight: FontWeight.w700),
+      titleLarge: boldStyle(jakarta.titleLarge, fontSize: 18, weight: FontWeight.w700),
+      titleMedium: boldStyle(jakarta.titleMedium, weight: FontWeight.w700),
+      titleSmall: boldStyle(jakarta.titleSmall, weight: FontWeight.w700),
+      bodyLarge: boldStyle(jakarta.bodyLarge, weight: FontWeight.w700),
+      bodyMedium: boldStyle(jakarta.bodyMedium, weight: FontWeight.w700),
+      bodySmall: boldStyle(jakarta.bodySmall, weight: FontWeight.w700),
+      labelLarge: boldStyle(jakarta.labelLarge, weight: FontWeight.w700),
+      labelMedium: boldStyle(jakarta.labelMedium, weight: FontWeight.w700),
+      labelSmall: boldStyle(jakarta.labelSmall, weight: FontWeight.w700),
+    );
+  }
+
   static ThemeData light({SeasonalTheme seasonal = SeasonalTheme.standard}) {
     final p = _SeasonalPalette.lightFor(seasonal);
     final base = ThemeData.light(useMaterial3: true);
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).copyWith(
-      displayLarge: GoogleFonts.fraunces(
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
-        color: AppColors.lightText,
-        letterSpacing: -0.5,
-      ),
-      headlineMedium: GoogleFonts.fraunces(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: AppColors.lightText,
-      ),
-      titleLarge: GoogleFonts.fraunces(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: AppColors.lightText,
-      ),
-    );
+    final textTheme = _boldJakartaTextTheme(base.textTheme, AppColors.lightText);
 
     return base.copyWith(
       scaffoldBackgroundColor: p.bg,
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: _KsrPageTransitionsBuilder(),
+          TargetPlatform.windows: _KsrPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: ColorScheme.light(
         primary: p.primary,
         secondary: p.accent,
@@ -165,7 +228,6 @@ class AppTheme {
         onSurface: AppColors.lightText,
         outline: p.border,
       ),
-      textTheme: textTheme,
       cardTheme: CardThemeData(
         color: p.surface,
         elevation: 0,
@@ -210,27 +272,19 @@ class AppTheme {
   static ThemeData dark({SeasonalTheme seasonal = SeasonalTheme.standard}) {
     final p = _SeasonalPalette.darkFor(seasonal);
     final base = ThemeData.dark(useMaterial3: true);
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).copyWith(
-      displayLarge: GoogleFonts.fraunces(
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
-        color: AppColors.darkText,
-        letterSpacing: -0.5,
-      ),
-      headlineMedium: GoogleFonts.fraunces(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: AppColors.darkText,
-      ),
-      titleLarge: GoogleFonts.fraunces(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: AppColors.darkText,
-      ),
-    );
+    final textTheme = _boldJakartaTextTheme(base.textTheme, AppColors.darkText);
 
     return base.copyWith(
       scaffoldBackgroundColor: p.bg,
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: _KsrPageTransitionsBuilder(),
+          TargetPlatform.windows: _KsrPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: ColorScheme.dark(
         primary: p.primary,
         secondary: p.accent,
@@ -241,7 +295,6 @@ class AppTheme {
         onSurface: AppColors.darkText,
         outline: p.border,
       ),
-      textTheme: textTheme,
       cardTheme: CardThemeData(
         color: p.surface,
         elevation: 0,

@@ -11,7 +11,6 @@ import { PushNotification } from '@/models/PushNotification';
 import {
   ensurePredefinedMessages,
   renderTemplateText,
-  runAutoNotificationDispatcher,
 } from '@/messaging/auto-dispatcher';
 import { CATEGORY_LABELS } from '@/messaging/predefined-templates';
 
@@ -21,7 +20,6 @@ export async function GET(req: NextRequest) {
 
   try {
     await ensurePredefinedMessages();
-    await runAutoNotificationDispatcher();
 
     const category = req.nextUrl.searchParams.get('category');
     const q = (req.nextUrl.searchParams.get('q') || '').trim();

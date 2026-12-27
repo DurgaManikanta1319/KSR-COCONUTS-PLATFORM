@@ -24,8 +24,16 @@ class SoundService {
     }
   }
 
-  static Future<void> tap() =>
-      _playSfx('tap', haptic: HapticFeedback.lightImpact);
+  static DateTime _lastTapAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static Future<void> tap() {
+    final now = DateTime.now();
+    if (now.difference(_lastTapAt).inMilliseconds < 60) {
+      return Future.value();
+    }
+    _lastTapAt = now;
+    return _playSfx('tap', haptic: HapticFeedback.lightImpact);
+  }
 
   static Future<void> digit() =>
       _playSfx('digit', haptic: HapticFeedback.selectionClick);

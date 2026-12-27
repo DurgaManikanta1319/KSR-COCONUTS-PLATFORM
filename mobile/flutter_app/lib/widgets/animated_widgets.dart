@@ -636,48 +636,57 @@ class _NeonBorderCardState extends State<NeonBorderCard>
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final neonHighlight = isDark ? const Color(0xFFDFFF00) : const Color(0xFFE8FF70);
     final cs = Theme.of(context).colorScheme;
     final boosted = widget.active || _hovered || _pressed;
     final bg = widget.backgroundColor ?? cs.surface;
 
-    final cardContent = AnimatedScale(
-      scale: _pressed ? 0.97 : (_hovered ? 1.01 : 1.0),
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOutCubic,
-      child: AnimatedBuilder(
+    final cardContent = RepaintBoundary(
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : (_hovered ? 1.01 : 1.0),
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        child: AnimatedBuilder(
         animation: _ctrl,
         builder: (context, child) {
           final angle = reducedMotion ? 0.4 : _ctrl.value * math.pi * 2;
           return AnimatedContainer(
             duration: const Duration(milliseconds: 220),
-            padding: EdgeInsets.all(boosted ? widget.borderWidth + 0.6 : widget.borderWidth),
+            padding: EdgeInsets.all(boosted ? widget.borderWidth + 0.4 : 1.1),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(widget.borderRadius),
               gradient: SweepGradient(
                 transform: GradientRotation(angle),
                 colors: boosted
-                    ? const [
-                        Color(0xFFA7F45D),
-                        Color(0xFF42B877),
-                        Color(0xFFE5A952),
-                        Color(0xFF2D8A56),
-                        Color(0xFFA7F45D),
+                    ? [
+                        neonHighlight,
+                        const Color(0xFF35C978),
+                        const Color(0xFF073B25),
+                        const Color(0xFF35C978),
+                        neonHighlight,
                       ]
                     : [
-                        const Color(0xFF2D8A56).withValues(alpha: 0.45),
-                        const Color(0xFFA7F45D).withValues(alpha: 0.55),
-                        const Color(0xFF143D2B).withValues(alpha: 0.35),
-                        const Color(0xFF42B877).withValues(alpha: 0.50),
-                        const Color(0xFF2D8A56).withValues(alpha: 0.45),
+                        const Color(0xFF35C978).withValues(alpha: 0.75),
+                        neonHighlight.withValues(alpha: 0.75),
+                        const Color(0xFF073B25).withValues(alpha: 0.45),
+                        const Color(0xFF35C978).withValues(alpha: 0.85),
+                        const Color(0xFF35C978).withValues(alpha: 0.75),
                       ],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFA7F45D).withValues(
-                    alpha: boosted ? 0.32 : 0.12,
+                  color: const Color(0xFF35C978).withValues(
+                    alpha: boosted ? 0.45 : 0.25,
                   ),
-                  blurRadius: boosted ? 18 : 8,
+                  blurRadius: boosted ? 20 : 8,
                   spreadRadius: boosted ? 1 : 0,
+                ),
+                BoxShadow(
+                  color: neonHighlight.withValues(
+                    alpha: boosted ? 0.24 : 0.10,
+                  ),
+                  blurRadius: boosted ? 14 : 6,
                 ),
               ],
             ),
@@ -695,6 +704,7 @@ class _NeonBorderCardState extends State<NeonBorderCard>
           );
         },
         child: widget.child,
+        ),
       ),
     );
 
@@ -755,6 +765,8 @@ class _NeonActionButtonState extends State<NeonActionButton>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final neonHighlight = isDark ? const Color(0xFFDFFF00) : const Color(0xFFE8FF70);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final disabled = widget.onPressed == null || widget.loading;
 
@@ -774,18 +786,18 @@ class _NeonActionButtonState extends State<NeonActionButton>
                   end: Alignment.centerRight,
                   colors: disabled
                       ? [
-                          const Color(0xFF2D8A56).withValues(alpha: 0.45),
-                          const Color(0xFF143D2B).withValues(alpha: 0.45),
+                          const Color(0xFF35C978).withValues(alpha: 0.45),
+                          const Color(0xFF073B25).withValues(alpha: 0.45),
                         ]
                       : const [
-                          Color(0xFF143D2B),
-                          Color(0xFF2D8A56),
-                          Color(0xFF42B877),
+                          Color(0xFF073B25),
+                          Color(0xFF1D7E4A),
+                          Color(0xFF35C978),
                         ],
                 ),
                 border: Border.all(
-                  color: const Color(0xFFA7F45D).withValues(
-                    alpha: _hovered ? 0.95 : 0.65,
+                  color: neonHighlight.withValues(
+                    alpha: _hovered ? 0.95 : 0.72,
                   ),
                   width: 1.3,
                 ),
@@ -793,11 +805,17 @@ class _NeonActionButtonState extends State<NeonActionButton>
                     ? const []
                     : [
                         BoxShadow(
-                          color: const Color(0xFF42B877).withValues(
-                            alpha: _hovered ? 0.45 : 0.28,
+                          color: const Color(0xFF35C978).withValues(
+                            alpha: _hovered ? 0.50 : 0.35,
                           ),
-                          blurRadius: _hovered ? 18 : 12,
+                          blurRadius: _hovered ? 20 : 12,
                           offset: const Offset(0, 4),
+                        ),
+                        BoxShadow(
+                          color: neonHighlight.withValues(
+                            alpha: _hovered ? 0.35 : 0.16,
+                          ),
+                          blurRadius: 8,
                         ),
                       ],
               ),

@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'screens/biometric_lock_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
@@ -7,9 +8,22 @@ import 'screens/phone_login_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/notification_service.dart';
 import 'services/permission_service.dart';
+import 'services/sound_service.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 import 'widgets/shared_widgets.dart';
+
+class _KsrSmoothScrollBehavior extends MaterialScrollBehavior {
+  const _KsrSmoothScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(
+      decelerationRate: ScrollDecelerationRate.fast,
+      parent: AlwaysScrollableScrollPhysics(),
+    );
+  }
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +64,7 @@ class _KsrCoconutsAppState extends State<KsrCoconutsApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_appState.checkInactivityTimeout());
+      unawaited(_appState.syncIfStale());
     }
   }
 
@@ -68,12 +83,26 @@ class _KsrCoconutsAppState extends State<KsrCoconutsApp>
         animation: _appState,
         builder: (context, _) {
           final seasonal = _appState.siteData.settings.resolveSeasonalTheme(DateTime.now());
-          return MaterialApp(
+          final isDark = _appState.isDark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: Colors.transparent,
+              statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+              systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+            ),
+            child: MaterialApp(
             title: 'KSR Coconuts',
             debugShowCheckedModeBanner: false,
+            scrollBehavior: const _KsrSmoothScrollBehavior(),
             theme: AppTheme.light(seasonal: seasonal),
             darkTheme: AppTheme.dark(seasonal: seasonal),
             themeMode: _appState.isDark ? ThemeMode.dark : ThemeMode.light,
+            builder: (context, child) => Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => unawaited(SoundService.tap()),
+              child: child ?? const SizedBox.shrink(),
+            ),
             home: AnimatedSwitcher(
               duration: const Duration(milliseconds: 500),
               switchInCurve: Curves.easeOutCubic,
@@ -113,6 +142,7 @@ class _KsrCoconutsAppState extends State<KsrCoconutsApp>
                                   showAgencyPopup: !widget.skipSplash,
                                 ),
             ),
+          ),
           );
         },
       ),

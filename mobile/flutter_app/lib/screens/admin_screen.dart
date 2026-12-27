@@ -4,6 +4,8 @@ import '../admin/screens/login_screen.dart';
 import '../admin/state/admin_state.dart';
 import '../admin/theme/admin_theme.dart';
 import '../services/biometric_service.dart';
+import '../services/sound_service.dart';
+import '../widgets/animated_widgets.dart';
 import '../widgets/shared_widgets.dart';
 
 class AdminScreen extends StatefulWidget {
@@ -16,6 +18,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   final AdminState _adminState = AdminState();
   bool _introDone = false;
+  bool _secretVerified = false;
 
   @override
   void initState() {
@@ -63,7 +66,13 @@ class _AdminScreenState extends State<AdminScreen> {
                       key: const ValueKey('admin_logo_splash'),
                       preset: _adminState.themePreset,
                     )
-                  : !_adminState.authenticated
+                  : !_secretVerified
+                      ? _AdminSecretCodeGate(
+                          key: const ValueKey('admin_secret_gate'),
+                          onVerified: () => setState(() => _secretVerified = true),
+                          onExitAdmin: exitAdmin,
+                        )
+                      : !_adminState.authenticated
                       ? LoginScreen(key: const ValueKey('admin_login'), onExitAdmin: exitAdmin)
                       : needsBio
                           ? _AdminBiometricGate(
@@ -343,6 +352,154 @@ class _AdminBiometricGateState extends State<_AdminBiometricGate> with SingleTic
                 TextButton(
                   onPressed: widget.onUsePassword,
                   child: const Text('Sign in with Password instead'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminSecretCodeGate extends StatefulWidget {
+  final VoidCallback onVerified;
+  final VoidCallback onExitAdmin;
+
+  const _AdminSecretCodeGate({
+    super.key,
+    required this.onVerified,
+    required this.onExitAdmin,
+  });
+
+  @override
+  State<_AdminSecretCodeGate> createState() => _AdminSecretCodeGateState();
+}
+
+class _AdminSecretCodeGateState extends State<_AdminSecretCodeGate> {
+  static const String _requiredSecretCode = 'KDM1319';
+  final _codeCtrl = TextEditingController();
+  bool _obscure = true;
+  int _attempts = 0;
+  DateTime? _lockedUntil;
+  String? _error;
+
+  @override
+  void dispose() {
+    _codeCtrl.dispose();
+    super.dispose();
+  }
+
+  void _verifyCode() {
+    final now = DateTime.now();
+    if (_lockedUntil != null && now.isBefore(_lockedUntil!)) {
+      final secs = _lockedUntil!.difference(now).inSeconds + 1;
+      SoundService.error();
+      setState(() => _error = 'Too many wrong attempts. Try again in ${secs}s.');
+      return;
+    }
+
+    if (_codeCtrl.text.trim() == _requiredSecretCode) {
+      SoundService.success();
+      widget.onVerified();
+      return;
+    }
+
+    SoundService.error();
+    _attempts += 1;
+    if (_attempts >= 3) {
+      _lockedUntil = now.add(const Duration(seconds: 30));
+      _attempts = 0;
+      setState(() => _error = 'Invalid secret code. Locked for 30 seconds.');
+    } else {
+      setState(
+        () => _error =
+            'Invalid secret code (${3 - _attempts} attempt(s) remaining).',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: widget.onExitAdmin,
+        ),
+        title: const Text('Admin Access Verification'),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 380),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: cs.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: cs.primary.withValues(alpha: 0.45)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 34,
+                  backgroundColor: cs.primary.withValues(alpha: 0.16),
+                  child: Icon(Icons.vpn_key_rounded, size: 34, color: cs.primary),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Enter Admin Secret Code',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Strictly required before Admin Email & Password sign-in.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _codeCtrl,
+                  obscureText: _obscure,
+                  textCapitalization: TextCapitalization.characters,
+                  onSubmitted: (_) => _verifyCode(),
+                  decoration: InputDecoration(
+                    labelText: 'Secret Code',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  KsrShakeOnError(
+                    errorKey: _error,
+                    child: Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AdminColors.danger,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _verifyCode,
+                    icon: const Icon(Icons.verified_user_rounded),
+                    label: const Text('Unlock Admin Login'),
+                  ),
                 ),
               ],
             ),

@@ -32,11 +32,14 @@ import {
   Activity,
   UserCheck,
   MessagesSquare,
+  ClipboardList,
+  Inbox,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+  { href: '/admin/dispatch', label: 'Harvest Dispatch', icon: ClipboardList },
   { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/pricing', label: 'Pricing', icon: IndianRupee },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
@@ -55,6 +58,7 @@ const NAV_ITEMS = [
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/content', label: 'Site & Content', icon: SlidersHorizontal },
   { href: '/admin/inquiries', label: 'Enquiries & Support', icon: MessageSquare },
+  { href: '/admin/feedback', label: 'App Feedback Inbox', icon: Inbox },
   { href: '/admin/maintenance', label: 'Maintenance & Timings', icon: Wrench },
   { href: '/admin/security', label: 'Admin Security', icon: ShieldCheck },
 ];

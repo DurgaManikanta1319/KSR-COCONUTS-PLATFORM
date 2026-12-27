@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import '../widgets/animated_widgets.dart';
@@ -16,7 +15,6 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   VideoPlayerController? _videoCtrl;
-  AudioPlayer? _bootPlayer;
   Timer? _safetyTimer;
   bool _videoFrameReady = false;
   bool _finishedTriggered = false;
@@ -27,34 +25,18 @@ class _SplashScreenState extends State<SplashScreen> {
     _initSplashMedia();
   }
 
-  Future<void> _playBootAudio() async {
-    try {
-      final player = AudioPlayer();
-      _bootPlayer = player;
-      await player.setReleaseMode(ReleaseMode.release);
-      await player.play(AssetSource('audio/login.mp3'));
-      player.onPlayerComplete.listen((_) {
-        player.dispose();
-        if (_bootPlayer == player) _bootPlayer = null;
-      });
-    } catch (_) {
-      // Ignore audio errors on unsupported platforms or tests
-    }
-  }
-
   Future<void> _initSplashMedia() async {
-    // Hard safety timeout so the user is never stuck on splash
-    _safetyTimer = Timer(const Duration(seconds: 7), _finishSplash);
+    // Hard safety timeout during initialization so the user is never stuck
+    _safetyTimer = Timer(const Duration(seconds: 12), _finishSplash);
 
     try {
       final controller = VideoPlayerController.asset(
         'assets/video/splash_mobile.mp4',
-        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
       );
       _videoCtrl = controller;
 
-      // Never wait indefinitely if a device codec stalls during init
-      await controller.initialize().timeout(const Duration(milliseconds: 2800));
+      // Allow enough time on cold launch for ExoPlayer to initialize the asset
+      await controller.initialize().timeout(const Duration(seconds: 5));
       if (!mounted) return;
 
       if (controller.value.hasError ||
@@ -64,19 +46,30 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
 
+      // Reset safety timer to match the actual video duration + 2s buffer
+      final videoDur = controller.value.duration;
+      if (videoDur > Duration.zero) {
+        _safetyTimer?.cancel();
+        _safetyTimer = Timer(
+          videoDur + const Duration(seconds: 2),
+          _finishSplash,
+        );
+      }
+
       await controller.setVolume(1.0);
+      await controller.setLooping(false);
       controller.addListener(_onVideoTick);
 
-      // Play the splash video with its own audio track
-      await controller.play();
-
-      if (mounted && controller.value.isPlaying) {
+      if (mounted) {
         setState(() => _videoFrameReady = true);
       }
+
+      // Play the intro video with its own audio track
+      await controller.play();
     } catch (_) {
       // Fallback if video codec fails, times out, or runs in headless tests
       _safetyTimer?.cancel();
-      _safetyTimer = Timer(const Duration(milliseconds: 450), _finishSplash);
+      _safetyTimer = Timer(const Duration(milliseconds: 900), _finishSplash);
     }
   }
 
@@ -120,7 +113,6 @@ class _SplashScreenState extends State<SplashScreen> {
     _safetyTimer?.cancel();
     _videoCtrl?.removeListener(_onVideoTick);
     _videoCtrl?.dispose();
-    _bootPlayer?.dispose();
     super.dispose();
   }
 

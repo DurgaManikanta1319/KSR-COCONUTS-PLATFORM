@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_market_short">Shop Market</string>
+    <string name="shortcut_market_long">Shop Fresh Coconuts</string>
+    <string name="shortcut_bag_short">Harvest Bag</string>
+    <string name="shortcut_bag_long">Open Harvest Bag</string>
+    <string name="shortcut_orders_short">My Orders</string>
+    <string name="shortcut_orders_long">Track My Orders</string>
+    <string name="shortcut_help_short">Help Center</string>
+    <string name="shortcut_help_long">Buddy Help Center</string>
+</resources>

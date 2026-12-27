@@ -1,11 +1,8 @@
 import { NextRequest } from 'next/server';
 import { Product } from '@/models/Product';
-import { MessageTemplate } from '@/models/MessageTemplate';
-import { PushNotification } from '@/models/PushNotification';
+import { SiteSettings } from '@/models/SiteSettings';
 import { makeItemHandlers } from '@/lib/crud-handlers';
-import { sendFcmPushNotification } from '@/lib/fcm';
 import { notifyResourceChanged } from '@/lib/site-sync';
-import { renderTemplateText } from '@/messaging/auto-dispatcher';
 
 const { PATCH: basePatch, DELETE } = makeItemHandlers(Product);
 
@@ -27,31 +24,25 @@ export async function PATCH(
 
       if (updated && wasOutOfStock && isNowInStock) {
         const productName = updated.title?.en || updated.slug || 'Fresh Coconuts';
-        const tpl = await MessageTemplate.findOne({ key: 'products_back_in_stock' }).lean().catch(() => null);
-        const title = tpl
-          ? renderTemplateText(tpl.title, { product_name: productName })
-          : `Back in Stock: ${productName}! 🥥`;
-        const message = tpl
-          ? renderTemplateText(tpl.message, { product_name: productName })
-          : `${productName} is back in stock! You can order it now in the KSR COCONUTS app.`;
 
-        await PushNotification.create({
-          title,
-          message,
-          target: 'all',
-          type: 'promo',
-          sentBy: 'Back-in-Stock Auto-Alert',
-          status: 'sent',
-        });
+        // Automatically activate the Restock Announcement Banner across app & web
+        await SiteSettings.findOneAndUpdate(
+          { key: 'global' },
+          {
+            $set: {
+              'announcementModal.enabled': true,
+              'announcementModal.titleEn': `Fresh Batch Restocked! 🥥`,
+              'announcementModal.titleTe': `తాజా బ్యాచ్ మళ్లీ స్టాక్‌లో ఉంది! 🥥`,
+              'announcementModal.bodyEn': `${productName} is freshly restocked from our 5:30 AM Ethakota harvest. Order now!`,
+              'announcementModal.bodyTe': `${productName} తాజాగా అందుబాటులోకి వచ్చింది. ఇప్పుడే ఆర్డర్ చేయండి!`,
+              'announcementModal.ctaEn': 'Shop Fresh Batch',
+              'announcementModal.ctaTe': 'ఇప్పుడే కొనండి',
+            },
+          },
+          { upsert: true }
+        );
 
-        void sendFcmPushNotification({
-          title,
-          body: message,
-          type: 'promo',
-          target: 'all',
-        }).catch(() => {});
-
-        notifyResourceChanged('notifications', 'back_in_stock');
+        notifyResourceChanged('settings', 'restock_banner');
       }
     } catch {
       // Non-fatal: product update already succeeded

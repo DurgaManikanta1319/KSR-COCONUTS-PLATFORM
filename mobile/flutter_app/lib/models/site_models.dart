@@ -1,3 +1,5 @@
+import '../data/hindi_translations.dart';
+
 class LocalizedText {
   final String en;
   final String te;
@@ -14,7 +16,11 @@ class LocalizedText {
     return LocalizedText(en: fallback, te: fallback);
   }
 
-  String of(String lang) => lang == 'te' && te.isNotEmpty ? te : en;
+  String of(String lang) {
+    if (lang == 'te' && te.isNotEmpty) return te;
+    if (lang == 'hi') return kHindiStrings[en] ?? en;
+    return en;
+  }
 }
 
 class ProductItem {

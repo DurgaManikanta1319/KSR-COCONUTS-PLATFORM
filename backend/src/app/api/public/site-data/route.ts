@@ -10,7 +10,6 @@ import { FAQ } from '@/models/FAQ';
 import { FestivalBanner } from '@/models/FestivalBanner';
 import { Coupon } from '@/models/Coupon';
 import { PushNotification } from '@/models/PushNotification';
-import { runAutoNotificationDispatcher } from '@/messaging/auto-dispatcher';
 import {
   DEFAULT_SITE_SETTINGS,
   DEFAULT_PRODUCTS,
@@ -63,7 +62,6 @@ export async function GET(req: NextRequest) {
 
   try {
     await connectToDatabase();
-    await runAutoNotificationDispatcher();
     const [settings, products, deliveryZones, galleryItems, reviews, faqs, festivalBanners, coupons, notifications] =
       await Promise.all([
         SiteSettings.findOne({ key: 'default' }).lean(),

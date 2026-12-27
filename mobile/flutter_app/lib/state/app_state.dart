@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../data/hindi_translations.dart';
 import '../data/seed_data.dart';
 import '../models/site_models.dart';
 import '../services/api_service.dart';
@@ -17,6 +18,12 @@ class AppState extends ChangeNotifier {
   String _language = 'en';
   String get language => _language;
   bool get isTelugu => _language == 'te';
+  bool get isHindi => _language == 'hi';
+  String get languageLabel => switch (_language) {
+        'te' => 'తెలుగు',
+        'hi' => 'हिंदी',
+        _ => 'EN',
+      };
 
   bool _isDark = false;
   bool get isDark => _isDark;
@@ -69,6 +76,21 @@ class AppState extends ChangeNotifier {
 
   String _customerAddress = '';
   String get customerAddress => _customerAddress;
+
+  int _coinsBalance = 0;
+  int get coinsBalance => _coinsBalance;
+
+  String _referralCode = '';
+  String get referralCode => _referralCode;
+
+  String _referredBy = '';
+  String get referredBy => _referredBy;
+
+  bool _useCoinsAtCheckout = false;
+  bool get useCoinsAtCheckout => _useCoinsAtCheckout;
+
+  bool _hasRatedApp = false;
+  bool get hasRatedApp => _hasRatedApp;
 
   static const Duration sessionInactivityLimit = Duration(hours: 48);
 
@@ -158,6 +180,9 @@ class AppState extends ChangeNotifier {
       appNotifications.where((n) => !_readNotifIds.contains(n.id)).length;
 
   AppState() {
+    // Start MongoDB/backend sync immediately on app launch in parallel with prefs & splash video.
+    unawaited(refreshSiteData());
+    _startSyncTimer();
     _init();
   }
 
@@ -197,8 +222,9 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(favs);
     final savedUrl = prefs.getString('ksr_api_url');
-    if (savedUrl != null && savedUrl.isNotEmpty) {
+    if (savedUrl != null && savedUrl.isNotEmpty && savedUrl != api.baseUrl) {
       api.baseUrl = savedUrl;
+      unawaited(refreshSiteData(force: true));
     }
     final cachedSiteJson = prefs.getString('ksr_cached_site_data');
     if (cachedSiteJson != null && cachedSiteJson.isNotEmpty) {
@@ -210,7 +236,14 @@ class AppState extends ChangeNotifier {
     _customerName = prefs.getString('ksr_cust_name') ?? '';
     _customerPhone = prefs.getString('ksr_cust_phone') ?? '';
     _customerAddress = prefs.getString('ksr_cust_address') ?? '';
+    _coinsBalance = prefs.getInt('ksr_coins_balance') ?? 0;
+    _referralCode = prefs.getString('ksr_referral_code') ?? '';
+    _referredBy = prefs.getString('ksr_referred_by') ?? '';
+    _hasRatedApp = prefs.getBool('ksr_has_rated_app') ?? false;
     _isLoggedIn = prefs.getBool('ksr_logged_in') ?? false;
+    if (_isLoggedIn && _customerPhone.isNotEmpty) {
+      unawaited(refreshRewards());
+    }
     _isOtpVerified = prefs.getBool('ksr_otp_verified') ?? _isLoggedIn;
     _biometricEnabled = prefs.getBool('ksr_biometric_enabled') ?? true;
     final lastActiveMs = prefs.getInt('ksr_last_active_ms');
@@ -246,8 +279,6 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     notifyListeners();
-    await refreshSiteData();
-    _startSyncTimer();
   }
 
   Timer? _syncTimer;
@@ -276,7 +307,8 @@ class AppState extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> refreshSiteData() async {
+  Future<void> refreshSiteData({bool force = false}) async {
+    if (_isLoading && !force) return;
     _isLoading = true;
     notifyListeners();
     final live = await api.fetchLiveSiteData();
@@ -418,11 +450,21 @@ class AppState extends ChangeNotifier {
     return false;
   }
 
-  Future<void> toggleLanguage() async {
-    _language = _language == 'en' ? 'te' : 'en';
+  Future<void> setLanguage(String lang) async {
+    if (lang != 'en' && lang != 'te' && lang != 'hi') return;
+    _language = lang;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('ksr_lang', _language);
     notifyListeners();
+  }
+
+  Future<void> toggleLanguage() async {
+    final next = switch (_language) {
+      'en' => 'te',
+      'te' => 'hi',
+      _ => 'en',
+    };
+    await setLanguage(next);
   }
 
   Future<void> toggleTheme() async {
@@ -668,6 +710,77 @@ class AppState extends ChangeNotifier {
     await prefs.setBool('ksr_biometric_enabled', enabled);
   }
 
+  Future<void> setHasRatedApp() async {
+    _hasRatedApp = true;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ksr_has_rated_app', true);
+  }
+
+  void setUseCoinsAtCheckout(bool value) {
+    _useCoinsAtCheckout = value && _coinsBalance > 0;
+    notifyListeners();
+  }
+
+  Future<void> refreshRewards() async {
+    if (_customerPhone.trim().isEmpty) return;
+    final res = await api.fetchRewards(_customerPhone);
+    if (res != null) {
+      _coinsBalance = res.coinsBalance;
+      _referralCode = res.referralCode;
+      _referredBy = res.referredBy;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('ksr_coins_balance', _coinsBalance);
+      await prefs.setString('ksr_referral_code', _referralCode);
+      await prefs.setString('ksr_referred_by', _referredBy);
+      notifyListeners();
+    }
+  }
+
+  Future<int> earnCoinsForOrder(double orderAmount) async {
+    if (_customerPhone.trim().isEmpty) return 0;
+    final res = await api.earnCoins(phone: _customerPhone, orderAmount: orderAmount);
+    if (res != null) {
+      _coinsBalance = res.coinsBalance;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('ksr_coins_balance', _coinsBalance);
+      notifyListeners();
+      return res.earned;
+    }
+    return 0;
+  }
+
+  Future<void> redeemUsedCoins(int usedCoins) async {
+    if (usedCoins <= 0 || _customerPhone.trim().isEmpty) return;
+    final updated = await api.redeemCoins(phone: _customerPhone, coins: usedCoins);
+    if (updated != null) {
+      _coinsBalance = updated;
+      _useCoinsAtCheckout = false;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('ksr_coins_balance', _coinsBalance);
+      notifyListeners();
+    }
+  }
+
+  Future<({bool ok, String? error, int bonus})> claimReferralCode(String code) async {
+    if (_customerPhone.trim().isEmpty) {
+      return (ok: false, error: 'Please sign in first.', bonus: 0);
+    }
+    final res = await api.applyReferralCode(
+      phone: _customerPhone,
+      referralCode: code,
+    );
+    if (res.ok) {
+      _coinsBalance = res.coinsBalance;
+      _referredBy = code.trim().toUpperCase();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('ksr_coins_balance', _coinsBalance);
+      await prefs.setString('ksr_referred_by', _referredBy);
+      notifyListeners();
+    }
+    return (ok: res.ok, error: res.error, bonus: res.bonus);
+  }
+
   Future<void> logout() async {
     final prevName = _customerName;
     final prevPhone = _customerPhone;
@@ -690,6 +803,30 @@ class AppState extends ChangeNotifier {
         ),
       );
     }
+  }
+
+  /// Clears all local user PII, orders, favorites, and session after backend deletion.
+  Future<void> completeAccountDeletion() async {
+    _customerName = '';
+    _customerPhone = '';
+    _customerAddress = '';
+    _isLoggedIn = false;
+    _isOtpVerified = false;
+    _sessionUnlocked = false;
+    _lastActiveAt = null;
+    _orders.clear();
+    _favoriteSlugs.clear();
+    _cart.clear();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('ksr_cust_name');
+    await prefs.remove('ksr_cust_phone');
+    await prefs.remove('ksr_cust_address');
+    await prefs.remove('ksr_orders');
+    await prefs.remove('ksr_favorites');
+    await prefs.remove('ksr_last_active_ms');
+    await prefs.setBool('ksr_logged_in', false);
+    await prefs.setBool('ksr_otp_verified', false);
   }
 
   DeliveryZone? get currentZone {
@@ -917,5 +1054,9 @@ class AppState extends ChangeNotifier {
     setTab(2);
   }
 
-  String t(String en, String te) => isTelugu ? te : en;
+  String t(String en, String te, [String? hi]) {
+    if (isTelugu) return te;
+    if (isHindi) return hi ?? kHindiStrings[en] ?? en;
+    return en;
+  }
 }
