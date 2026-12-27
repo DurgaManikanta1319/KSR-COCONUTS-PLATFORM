@@ -286,7 +286,7 @@ class AppState extends ChangeNotifier {
 
   void _startSyncTimer() {
     _syncTimer?.cancel();
-    _syncTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _syncTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       unawaited(syncIfStale());
     });
   }
