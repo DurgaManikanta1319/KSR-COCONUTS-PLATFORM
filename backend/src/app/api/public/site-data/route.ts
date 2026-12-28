@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(cached.payload, {
       headers: {
         ETag: `"v-${cached.version}"`,
-        'Cache-Control': 'public, max-age=0, must-revalidate',
+        'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
         'X-Cache': 'HIT',
       },
     });
@@ -94,7 +94,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(payload, {
       headers: {
         ETag: `"v-${version}"`,
-        'Cache-Control': 'public, max-age=0, must-revalidate',
+        'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
         'X-Cache': 'MISS',
       },
     });
