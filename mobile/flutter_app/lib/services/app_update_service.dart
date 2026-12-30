@@ -41,7 +41,6 @@ class AppUpdateService {
     }
     return false;
   }
-  
 
   /// True when an AAB update is available for the currently installed build.
   static bool hasUpdateAvailable(AppUpdateConfig config) {
