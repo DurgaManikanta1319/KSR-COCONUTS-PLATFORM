@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
-import { Plus, Pencil, Trash2, Check, X, Upload } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, X, Upload, CloudUpload } from 'lucide-react';
 
 interface GalleryDoc {
   _id: string;
@@ -35,6 +35,27 @@ export default function AdminGalleryPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_GALLERY);
   const [saving, setSaving] = useState(false);
+  const [migrating, setMigrating] = useState(false);
+  const [migrateMsg, setMigrateMsg] = useState('');
+
+  const handleMigrateCloudinary = async () => {
+    setMigrating(true);
+    setMigrateMsg('');
+    setError('');
+    try {
+      const res = await fetch('/api/admin/migrate-cloudinary', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Migration failed');
+      setMigrateMsg(
+        `Migrated to Cloudinary — Products: ${data.migratedProducts}, Gallery: ${data.migratedGallery}, Banners: ${data.migratedBanners}, Hero: ${data.migratedHero ? 'Yes' : 'No'}`
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Migration failed');
+    } finally {
+      setMigrating(false);
+    }
+  };
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -140,14 +161,30 @@ export default function AdminGalleryPage() {
             Manage farm &amp; dispatch photos using local paths or Cloudinary URLs.
           </p>
         </div>
-        <button
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Photo</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => void handleMigrateCloudinary()}
+            disabled={migrating}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+          >
+            <CloudUpload className="w-4 h-4" />
+            <span>{migrating ? 'Migrating...' : 'Migrate to Cloudinary'}</span>
+          </button>
+          <button
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Photo</span>
+          </button>
+        </div>
       </div>
+
+      {migrateMsg && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">
+          {migrateMsg}
+        </div>
+      )}
 
       {error && (
         <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
