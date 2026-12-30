@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose, { type Model } from 'mongoose';
 import { requireAdminAndDb } from '@/lib/admin-api';
+import { replaceDataImagesWithCloudinary } from '@/lib/cloudinary';
 import { notifyResourceChanged, recordAuditLog } from '@/lib/site-sync';
 
 const MODEL_TO_RESOURCE: Record<string, string> = {
@@ -91,7 +92,10 @@ export function makeCollectionHandlers<T>(
 
     try {
       const rawBody = await req.json();
-      const body = sanitizePayload(rawBody);
+      const body = await replaceDataImagesWithCloudinary(
+        sanitizePayload(rawBody),
+        `ksr-coconuts/${resource}`
+      );
       const created = await model.create(body as Parameters<typeof model.create>[0]);
 
       notifyResourceChanged(resource, 'create');
@@ -131,7 +135,10 @@ export function makeItemHandlers<T>(model: Model<T>) {
       }
 
       const rawBody = await req.json();
-      const body = sanitizePayload(rawBody);
+      const body = await replaceDataImagesWithCloudinary(
+        sanitizePayload(rawBody),
+        `ksr-coconuts/${resource}`
+      );
       if (Object.keys(body).length === 0) {
         return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
       }

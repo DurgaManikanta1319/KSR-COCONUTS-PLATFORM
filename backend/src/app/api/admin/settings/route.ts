@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminAndDb } from '@/lib/admin-api';
 import { SiteSettings } from '@/models/SiteSettings';
+import { uploadDataUrlToCloudinary } from '@/lib/cloudinary';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/seed-defaults';
 import { notifyResourceChanged, recordAuditLog } from '@/lib/site-sync';
 
@@ -58,6 +59,9 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
+    if (typeof body.heroImage === 'string' && body.heroImage.startsWith('data:image/')) {
+      body.heroImage = await uploadDataUrlToCloudinary(body.heroImage, 'ksr-coconuts/hero');
+    }
     const updated = await SiteSettings.findOneAndUpdate(
       { key: 'default' },
       {
