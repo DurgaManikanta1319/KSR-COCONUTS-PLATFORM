@@ -23,10 +23,22 @@ class _ReleaseEntry {
 
 const List<_ReleaseEntry> _releaseHistory = [
   _ReleaseEntry(
+    version: '1.0.6',
+    buildCode: 'Build 7',
+    date: '31 Dec 2026',
+    badge: 'CURRENT',
+    title: 'New Year 2027 Launch Edition, Cloudinary CDN & Performance',
+    highlights: [
+      'Optimized image delivery via Cloudinary CDN and 60s live sync for ultra-fast loading.',
+      'Ready for New Year 2027 Midnight Celebration Countdown & confetti reveal.',
+      'Includes full KSR Buddy Theme, Help Center, Hindi/Telugu/English, Coins & Referrals.',
+    ],
+  ),
+  _ReleaseEntry(
     version: '1.0.5',
     buildCode: 'Build 6',
     date: '27 Dec 2026',
-    badge: 'CURRENT',
+    badge: 'RELEASE',
     title: 'KSR Buddy Theme, Help Center, Coins & Hindi Support',
     highlights: [
       'Introduced KSR Buddy Theme (Light & Dark Palm), 29 Buddy SVGs, Plus Jakarta Sans Bold, and tap SFX.',

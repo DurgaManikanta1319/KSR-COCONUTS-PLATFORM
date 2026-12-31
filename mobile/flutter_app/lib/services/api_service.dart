@@ -416,7 +416,7 @@ class ApiService {
     String? screenshotDataUrl,
     required String customerName,
     required String phone,
-    String appVersion = '1.0.5',
+    String appVersion = '1.0.6',
   }) async {
     try {
       final uri = Uri.parse('$baseUrl/api/public/feedback');
