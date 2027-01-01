@@ -23,10 +23,22 @@ class _ReleaseEntry {
 
 const List<_ReleaseEntry> _releaseHistory = [
   _ReleaseEntry(
+    version: '1.0.7',
+    buildCode: 'Build 8',
+    date: '01 Jan 2027',
+    badge: 'CURRENT',
+    title: 'Google Play Policy Compliance & Instant Notification OTP',
+    highlights: [
+      'Removed restricted SEND_SMS and CALL_PHONE permissions for full Google Play compliance.',
+      'Switched OTP delivery to instant push notifications and direct dialer intent.',
+      'Includes full KSR Buddy Theme, Help Center, Hindi/Telugu/English, Coins & Referrals.',
+    ],
+  ),
+  _ReleaseEntry(
     version: '1.0.6',
     buildCode: 'Build 7',
     date: '31 Dec 2026',
-    badge: 'CURRENT',
+    badge: 'RELEASE',
     title: 'New Year 2027 Launch Edition, Cloudinary CDN & Performance',
     highlights: [
       'Optimized image delivery via Cloudinary CDN and 60s live sync for ultra-fast loading.',

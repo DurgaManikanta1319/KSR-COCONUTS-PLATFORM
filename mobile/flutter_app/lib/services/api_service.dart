@@ -67,6 +67,7 @@ class ApiService {
     }
     lastFetchSucceeded = false;
     return null;
+    
   }
 
   Future<SiteData> fetchSiteData() async {
@@ -416,7 +417,7 @@ class ApiService {
     String? screenshotDataUrl,
     required String customerName,
     required String phone,
-    String appVersion = '1.0.6',
+    String appVersion = '1.0.7',
   }) async {
     try {
       final uri = Uri.parse('$baseUrl/api/public/feedback');

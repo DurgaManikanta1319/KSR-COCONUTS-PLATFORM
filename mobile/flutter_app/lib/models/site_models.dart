@@ -590,7 +590,7 @@ class AppUpdateConfig {
 
   const AppUpdateConfig.disabled()
       : enabled = false,
-        latestVersion = '1.0.6',
+        latestVersion = '1.0.7',
         forceUpdate = false,
         titleEn = 'New App Update Available!',
         titleTe = 'కొత్త యాప్ అప్‌డేట్ సిద్ధంగా ఉంది!',
@@ -604,7 +604,7 @@ class AppUpdateConfig {
     if (json == null) return const AppUpdateConfig.disabled();
     return AppUpdateConfig(
       enabled: json['enabled'] == true,
-      latestVersion: (json['latestVersion'] ?? '1.0.6').toString(),
+      latestVersion: (json['latestVersion'] ?? '1.0.7').toString(),
       forceUpdate: json['forceUpdate'] == true,
       titleEn: (json['titleEn'] ?? 'New App Update Available!').toString(),
       titleTe: (json['titleTe'] ?? 'కొత్త యాప్ అప్‌డేట్ సిద్ధంగా ఉంది!').toString(),

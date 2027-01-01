@@ -1,13 +1,9 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'notification_service.dart';
 
-/// Sends SMS directly via the device's SIM (`SmsManager`) with `sms:` fallback —
-/// no Twilio or external SMS gateway required.
+/// Delivers OTP verification codes via an instant local notification (Play Store
+/// policy compliant — no restricted `SEND_SMS` permission required).
 class SmsService {
   SmsService._();
-
-  static const MethodChannel _channel = MethodChannel('com.ksrcoconuts.app/sms');
 
   static Future<bool> sendDirectSms({
     required String rawPhone,
@@ -17,30 +13,15 @@ class SmsService {
     final body = message.trim();
     if (phone.isEmpty || body.isEmpty) return false;
 
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      try {
-        final ok = await _channel.invokeMethod<bool>('sendSms', {
-          'phone': phone,
-          'message': body,
-        });
-        return ok == true;
-      } catch (_) {
-        return false;
-      }
-    }
-
     try {
-      final uri = Uri(
-        scheme: 'sms',
-        path: phone,
-        queryParameters: {'body': body},
+      await NotificationService.showInstantNotification(
+        id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+        title: 'KSR Coconuts™ OTP ($phone)',
+        body: body,
       );
-      if (await canLaunchUrl(uri)) {
-        return await launchUrl(uri);
-      }
+      return true;
     } catch (_) {
-      // Ignore on headless tests or unsupported platforms
+      return false;
     }
-    return false;
   }
 }
